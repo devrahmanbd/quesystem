@@ -218,15 +218,21 @@ function ContactPage() {
           <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Contact us</h1>
             <p className="mkt-lede">
-              Choose the category that fits your enquiry and tell us about your business. That
-              helps your message reach the right team and makes our first reply more useful.
+              Choose the category that fits your enquiry and tell us about your business. That helps
+              your message reach the right team and makes our first reply more useful.
             </p>
           </div>
         </section>
         <section className="mkt-section">
           <div className="mkt-container">
             <figure className="mkt-photo mkt-photo--wide">
-              <img src="/marketing/photo-salon-arrivals.webp" alt="Customers arriving inside a salon, walking past the front desk towards the treatment area." width={1165} height={1210} loading="lazy" />
+              <img
+                src="/marketing/photo-salon-arrivals.webp"
+                alt="Customers arriving inside a salon, walking past the front desk towards the treatment area."
+                width={1165}
+                height={1210}
+                loading="lazy"
+              />
             </figure>
           </div>
         </section>
@@ -262,9 +268,7 @@ function ContactPage() {
 
               <section className="lg:col-span-3">
                 <div className="mb-8">
-                  <h2 className="mkt-section-head">
-                    Send an enquiry
-                  </h2>
+                  <h2 className="mkt-section-head">Send an enquiry</h2>
                 </div>
                 <form className="space-y-6" onSubmit={submit} noValidate>
                   <div className="sr-only" aria-hidden="true">

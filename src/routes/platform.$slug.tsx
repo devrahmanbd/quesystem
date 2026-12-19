@@ -53,7 +53,8 @@ const PAGES: Record<string, SolutionPageData & { description: string }> = {
   payments: {
     title: "Prices and payment in the current release",
     lede: "Customers see the price of each service when they book. QUE does not collect online payments or deposits in the current release.",
-    description: "How service prices work in QUE, and what payment capability is not available yet.",
+    description:
+      "How service prices work in QUE, and what payment capability is not available yet.",
     rows: [
       {
         title: "Prices customers can see",
@@ -240,7 +241,7 @@ export const Route = createFileRoute("/platform/$slug")({
         typeof window !== "undefined"
           ? []
           : [
-            ...siteStructuredDataScripts(),
+              ...siteStructuredDataScripts(),
               {
                 type: "application/ld+json" as const,
                 children: JSON.stringify({

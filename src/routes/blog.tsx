@@ -49,11 +49,7 @@ function BlogIndexPage() {
               {editorialArticles.map((article) => (
                 <div key={article.slug} className="mkt-ruled__row">
                   <h2 className="mkt-ruled__title">
-                    <Link
-                      to="/blog/$slug"
-                      params={{ slug: article.slug }}
-                      className="mkt-link"
-                    >
+                    <Link to="/blog/$slug" params={{ slug: article.slug }} className="mkt-link">
                       {article.title}
                     </Link>
                   </h2>

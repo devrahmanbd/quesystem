@@ -13,7 +13,8 @@ const PAGES: Record<string, SolutionPageData & { description: string; breadcrumb
   "clinics-medspas": {
     title: "Booking software for clinics and medspas",
     lede: "Online booking and a shared diary for clinics, medspas and aesthetic practices, with email confirmation and reminders.",
-    description: "Booking, confirmations and reminders for clinics, medspas and aesthetic practices.",
+    description:
+      "Booking, confirmations and reminders for clinics, medspas and aesthetic practices.",
     breadcrumb: "Clinics & MedSpas",
     rows: [
       {
@@ -243,7 +244,7 @@ export const Route = createFileRoute("/solutions/$slug")({
         typeof window !== "undefined"
           ? []
           : [
-            ...siteStructuredDataScripts(),
+              ...siteStructuredDataScripts(),
               {
                 type: "application/ld+json" as const,
                 children: JSON.stringify({

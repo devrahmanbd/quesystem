@@ -44,7 +44,8 @@ function chromiumExecutable(): string {
   const candidate = ["chrome-linux64/chrome", "chrome-linux/chrome"]
     .map((rel) => path.join(base, rel))
     .find((p) => fs.existsSync(p));
-  if (!candidate) throw new Error(`Chromium for playwright revision ${rev} not found under ${base}`);
+  if (!candidate)
+    throw new Error(`Chromium for playwright revision ${rev} not found under ${base}`);
   return candidate;
 }
 
@@ -111,9 +112,16 @@ async function main() {
           try {
             localStorage.setItem(
               "que_cookie_consent_v1",
-              JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
+              JSON.stringify({
+                necessary: true,
+                analytics: false,
+                marketing: false,
+                ts: Date.now(),
+              }),
             );
-          } catch {}
+          } catch {
+            /* consent preset is best-effort in captures */
+          }
         });
         await page.goto(`${env.baseUrl}${route}`, { waitUntil: "domcontentloaded" });
         await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});

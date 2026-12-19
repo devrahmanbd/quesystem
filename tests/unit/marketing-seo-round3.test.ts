@@ -79,9 +79,9 @@ describe("marketing SEO round 3 — truthful machine-readable layer", () => {
       expect(STATIC_PUBLIC_ROUTES).toContain(route);
     }
     expect(SITEMAP_EXCLUDED_ROUTES).toContain("/documentation");
-    const entries = STATIC_PUBLIC_ROUTES.filter(
-      (p) => !SITEMAP_EXCLUDED_ROUTES.includes(p),
-    ).map((path) => ({ path }));
+    const entries = STATIC_PUBLIC_ROUTES.filter((p) => !SITEMAP_EXCLUDED_ROUTES.includes(p)).map(
+      (path) => ({ path }),
+    );
     expect(validateSitemap(entries, "https://que.qubickle.com").ok).toBe(true);
     const sitemapRoute = read("src/routes/sitemap[.]xml.ts");
     expect(sitemapRoute).not.toContain('path: "/documentation"');
@@ -129,18 +129,17 @@ describe("marketing SEO round 3 — truthful machine-readable layer", () => {
   it("site schema rides with child head scripts (TanStack replaces root scripts)", () => {
     const types = (scripts: Array<{ children: string }>) =>
       scripts.map((x) => JSON.parse(x.children)["@type"]);
-    expect(types(siteStructuredDataScripts())).toEqual([
-      "Organization",
-      "SoftwareApplication",
-    ]);
-    expect(types(breadcrumbScripts([["Home", "/"], ["Pricing", "/pricing"]]))).toEqual([
-      "Organization",
-      "SoftwareApplication",
-      "BreadcrumbList",
-    ]);
+    expect(types(siteStructuredDataScripts())).toEqual(["Organization", "SoftwareApplication"]);
+    expect(
+      types(
+        breadcrumbScripts([
+          ["Home", "/"],
+          ["Pricing", "/pricing"],
+        ]),
+      ),
+    ).toEqual(["Organization", "SoftwareApplication", "BreadcrumbList"]);
     const home = read("src/routes/index.tsx");
     expect(home).toContain("buildOrganizationJsonLd");
     expect(home).toContain("buildSoftwareApplicationJsonLd");
   });
-
 });

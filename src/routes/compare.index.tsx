@@ -37,7 +37,7 @@ export const Route = createFileRoute("/compare/")({
       typeof window !== "undefined"
         ? []
         : [
-          ...siteStructuredDataScripts(),
+            ...siteStructuredDataScripts(),
             {
               type: "application/ld+json",
               children: JSON.stringify({

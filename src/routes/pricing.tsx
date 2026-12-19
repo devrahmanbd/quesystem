@@ -56,9 +56,7 @@ export const Route = createFileRoute("/pricing")({
       },
     ],
     scripts: [
-      ...jsonLdScripts([
-        buildFaqJsonLd(PRICING_FAQS.map((f) => ({ question: f.q, answer: f.a }))),
-      ]),
+      ...jsonLdScripts([buildFaqJsonLd(PRICING_FAQS.map((f) => ({ question: f.q, answer: f.a })))]),
       ...breadcrumbScripts([
         ["Home", "/"],
         ["Pricing", "/pricing"],
@@ -99,9 +97,9 @@ function CanonicalPlanTable() {
       <div className="mkt-unavailable">
         <h2 className="mkt-section-head">Current plans</h2>
         <p className="mkt-lede mt-6">
-          Current pricing is temporarily unavailable here. Please contact us and we will confirm
-          the current plans. We do not publish stale rates, so there is no second price list on
-          this page to fall back on.
+          Current pricing is temporarily unavailable here. Please contact us and we will confirm the
+          current plans. We do not publish stale rates, so there is no second price list on this
+          page to fall back on.
         </p>
         <p className="mt-6">
           <Link to="/contact" className="mkt-btn mkt-btn-primary mkt-btn--block-mobile">
@@ -190,11 +188,11 @@ function PricingPage() {
           <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Pricing</h1>
             <p className="mkt-lede">
-              One flat subscription for the business, with no commission on bookings from
-              customers you sourced yourself. The table below is generated from the current plan
-              data, so the names, prices, trial periods and limits shown here are the ones that
-              apply. Choose based on how many bookings, staff accounts, branches and customers
-              you need, and whether you want your own domain or QUE branding removed.
+              One flat subscription for the business, with no commission on bookings from customers
+              you sourced yourself. The table below is generated from the current plan data, so the
+              names, prices, trial periods and limits shown here are the ones that apply. Choose
+              based on how many bookings, staff accounts, branches and customers you need, and
+              whether you want your own domain or QUE branding removed.
             </p>
           </div>
         </section>
@@ -225,7 +223,9 @@ function PricingPage() {
         <section className="mkt-close">
           <div className="mkt-container">
             <h2 className="mkt-close__statement">Create your workspace</h2>
-            <p className="mkt-close__lede">Set up your services and staff, then publish your booking page.</p>
+            <p className="mkt-close__lede">
+              Set up your services and staff, then publish your booking page.
+            </p>
             <div className="mkt-close__action">
               <Link
                 to="/auth"

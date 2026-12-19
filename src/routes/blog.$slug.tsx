@@ -82,7 +82,7 @@ export const Route = createFileRoute("/blog/$slug")({
         typeof window !== "undefined"
           ? []
           : [
-            ...siteStructuredDataScripts(),
+              ...siteStructuredDataScripts(),
               {
                 type: "application/ld+json",
                 children: JSON.stringify({

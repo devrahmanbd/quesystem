@@ -214,9 +214,9 @@ export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
               <div className="mkt-flow__step">
                 <h3 className="mkt-flow__title">The booking reaches your team</h3>
                 <p className="mkt-flow__body">
-                  The appointment appears in your workspace with the customer, service, staff
-                  member and time attached. Depending on how you configure booking, it is either
-                  confirmed straight away or held as pending until someone on your team accepts it.
+                  The appointment appears in your workspace with the customer, service, staff member
+                  and time attached. Depending on how you configure booking, it is either confirmed
+                  straight away or held as pending until someone on your team accepts it.
                   Confirmation and reminder emails are sent to the customer.
                 </p>
               </div>
@@ -254,8 +254,8 @@ export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
                 <h3 className="mkt-ruled__title">Pending, confirmed and changed bookings</h3>
                 <p className="mkt-ruled__body">
                   New requests that need approval sit in a queue until a team member confirms or
-                  declines them. Reschedules and cancellations update the same booking record, and
-                  a cancelled appointment releases its time so another customer can book it. If you
+                  declines them. Reschedules and cancellations update the same booking record, and a
+                  cancelled appointment releases its time so another customer can book it. If you
                   keep a waitlist, a released slot can be offered to the next customer waiting for
                   it.
                 </p>
@@ -326,9 +326,9 @@ export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
               <p className="mkt-body mt-6">
                 We would rather tell you now than after you sign up. Online payments and deposits
                 are not available in the current release, so QUE does not collect card payments for
-                bookings today. SMS and WhatsApp messages are also not part of the current
-                release; customer confirmation and reminders go by email. If either of those is
-                essential for your business today, talk to us before you rely on QUE for it.
+                bookings today. SMS and WhatsApp messages are also not part of the current release;
+                customer confirmation and reminders go by email. If either of those is essential for
+                your business today, talk to us before you rely on QUE for it.
               </p>
             </div>
           </div>
@@ -342,9 +342,9 @@ export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
                 <p className="mkt-body mt-6">
                   QUE is priced as a flat subscription for your business. We do not charge a
                   commission on bookings from customers you sourced yourself. Current plan names,
-                  prices and limits are published on the pricing page, generated from the same
-                  plan data our team uses to run QUE, so the figure you read there is the figure
-                  that applies.
+                  prices and limits are published on the pricing page, generated from the same plan
+                  data our team uses to run QUE, so the figure you read there is the figure that
+                  applies.
                 </p>
                 <p className="mt-6">
                   <Link to="/pricing" className="mkt-btn mkt-btn--lime mkt-btn--block-mobile">

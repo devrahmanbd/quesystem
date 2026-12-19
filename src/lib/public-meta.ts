@@ -122,9 +122,11 @@ export function breadcrumbScripts(
     items.map(([name, path]) => ({ name, path })),
     { baseUrl: "https://que.qubickle.com" },
   );
-  return [...siteStructuredDataScripts(), { type: "application/ld+json", children: JSON.stringify(data) }];
+  return [
+    ...siteStructuredDataScripts(),
+    { type: "application/ld+json", children: JSON.stringify(data) },
+  ];
 }
-
 
 /** Site-wide Organization + SoftwareApplication JSON-LD, SSR only.
  *  TanStack child-route head scripts replace the root head scripts, so

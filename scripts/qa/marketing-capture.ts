@@ -92,7 +92,9 @@ async function ensureUser(sb: SupabaseClient, email: string, displayName: string
     if (error) throw new Error(`listUsers: ${error.message}`);
     const hit = data.users.find((u) => u.email === email);
     if (hit) {
-      await sb.from("profiles").upsert({ id: hit.id, display_name: displayName }, { onConflict: "id" });
+      await sb
+        .from("profiles")
+        .upsert({ id: hit.id, display_name: displayName }, { onConflict: "id" });
       return hit.id;
     }
     if (data.users.length < 200) break;
@@ -104,24 +106,90 @@ async function ensureUser(sb: SupabaseClient, email: string, displayName: string
     user_metadata: { marketing_sample: SLUG },
   });
   if (error || !data?.user) throw new Error(`create user ${email}: ${error?.message}`);
-  await sb.from("profiles").upsert({ id: data.user.id, display_name: displayName }, { onConflict: "id" });
+  await sb
+    .from("profiles")
+    .upsert({ id: data.user.id, display_name: displayName }, { onConflict: "id" });
   return data.user.id;
 }
 
 const STAFF = [
-  { key: "maya", name: "Maya Chen", title: "Senior stylist", email: `maya-${RUN}@marlowe-sample.example`, start: "09:00", end: "17:00" },
-  { key: "jordan", name: "Jordan Ellis", title: "Colourist", email: `jordan-${RUN}@marlowe-sample.example`, start: "10:00", end: "18:00" },
-  { key: "priya", name: "Priya Nair", title: "Stylist", email: `priya-${RUN}@marlowe-sample.example`, start: "09:00", end: "16:00" },
-  { key: "sam", name: "Sam Okafor", title: "Esthetician", email: `sam-${RUN}@marlowe-sample.example`, start: "10:00", end: "17:00" },
+  {
+    key: "maya",
+    name: "Maya Chen",
+    title: "Senior stylist",
+    email: `maya-${RUN}@marlowe-sample.example`,
+    start: "09:00",
+    end: "17:00",
+  },
+  {
+    key: "jordan",
+    name: "Jordan Ellis",
+    title: "Colourist",
+    email: `jordan-${RUN}@marlowe-sample.example`,
+    start: "10:00",
+    end: "18:00",
+  },
+  {
+    key: "priya",
+    name: "Priya Nair",
+    title: "Stylist",
+    email: `priya-${RUN}@marlowe-sample.example`,
+    start: "09:00",
+    end: "16:00",
+  },
+  {
+    key: "sam",
+    name: "Sam Okafor",
+    title: "Esthetician",
+    email: `sam-${RUN}@marlowe-sample.example`,
+    start: "10:00",
+    end: "17:00",
+  },
 ] as const;
 
 const SERVICES = [
-  { name: "Haircut & finish", description: "Consultation, cut, wash and styled finish.", minutes: 60, cents: 7500, staff: ["maya", "jordan", "priya"] },
-  { name: "Colour & gloss", description: "Full colour service with a gloss treatment.", minutes: 120, cents: 14500, staff: ["jordan", "priya"] },
-  { name: "Balayage", description: "Hand-painted highlights with toner and finish.", minutes: 150, cents: 18500, staff: ["maya", "jordan"] },
-  { name: "Blowout", description: "Wash, blow-dry and styling.", minutes: 45, cents: 5500, staff: ["maya", "priya"] },
-  { name: "Manicure", description: "Shape, cuticle care and polish.", minutes: 45, cents: 4500, staff: ["sam", "priya"] },
-  { name: "Facial treatment", description: "Deep-cleanse facial tailored to your skin.", minutes: 75, cents: 11000, staff: ["sam"] },
+  {
+    name: "Haircut & finish",
+    description: "Consultation, cut, wash and styled finish.",
+    minutes: 60,
+    cents: 7500,
+    staff: ["maya", "jordan", "priya"],
+  },
+  {
+    name: "Colour & gloss",
+    description: "Full colour service with a gloss treatment.",
+    minutes: 120,
+    cents: 14500,
+    staff: ["jordan", "priya"],
+  },
+  {
+    name: "Balayage",
+    description: "Hand-painted highlights with toner and finish.",
+    minutes: 150,
+    cents: 18500,
+    staff: ["maya", "jordan"],
+  },
+  {
+    name: "Blowout",
+    description: "Wash, blow-dry and styling.",
+    minutes: 45,
+    cents: 5500,
+    staff: ["maya", "priya"],
+  },
+  {
+    name: "Manicure",
+    description: "Shape, cuticle care and polish.",
+    minutes: 45,
+    cents: 4500,
+    staff: ["sam", "priya"],
+  },
+  {
+    name: "Facial treatment",
+    description: "Deep-cleanse facial tailored to your skin.",
+    minutes: 75,
+    cents: 11000,
+    staff: ["sam"],
+  },
 ] as const;
 
 async function seed(sb: SupabaseClient) {
@@ -140,7 +208,10 @@ async function seed(sb: SupabaseClient) {
     if (error) throw new Error(`user_role ${role}: ${error.message}`);
   }
 
-  const plan = await must("resolve premium plan", sb.from("plans").select("id").eq("code", "premium").single());
+  const plan = await must(
+    "resolve premium plan",
+    sb.from("plans").select("id").eq("code", "premium").single(),
+  );
 
   let company = (await sb.from("companies").select("id").eq("slug", SLUG).maybeSingle()).data;
   if (!company) {
@@ -173,7 +244,11 @@ async function seed(sb: SupabaseClient) {
   }
   const companyId = company.id as string;
 
-  const { data: existingSub } = await sb.from("subscriptions").select("id").eq("company_id", companyId).maybeSingle();
+  const { data: existingSub } = await sb
+    .from("subscriptions")
+    .select("id")
+    .eq("company_id", companyId)
+    .maybeSingle();
   if (!existingSub) {
     const { error } = await sb
       .from("subscriptions")
@@ -192,14 +267,21 @@ async function seed(sb: SupabaseClient) {
       .eq("user_id", userId)
       .maybeSingle();
     if (!member) {
-      const { error } = await sb.from("company_members").insert({ company_id: companyId, user_id: userId, role });
+      const { error } = await sb
+        .from("company_members")
+        .insert({ company_id: companyId, user_id: userId, role });
       if (error) throw new Error(`membership ${role}: ${error.message}`);
     }
   }
 
   // Branch (location).
   let location = (
-    await sb.from("locations").select("id").eq("company_id", companyId).eq("name", "Downtown").maybeSingle()
+    await sb
+      .from("locations")
+      .select("id")
+      .eq("company_id", companyId)
+      .eq("name", "Downtown")
+      .maybeSingle()
   ).data;
   if (!location) {
     location = await must(
@@ -224,7 +306,12 @@ async function seed(sb: SupabaseClient) {
   const staffIds = new Map<string, string>();
   for (const [i, s] of STAFF.entries()) {
     let row = (
-      await sb.from("staff_members").select("id").eq("company_id", companyId).eq("display_name", s.name).maybeSingle()
+      await sb
+        .from("staff_members")
+        .select("id")
+        .eq("company_id", companyId)
+        .eq("display_name", s.name)
+        .maybeSingle()
     ).data;
     if (!row) {
       row = await must(
@@ -274,7 +361,12 @@ async function seed(sb: SupabaseClient) {
   for (const [i, svc] of SERVICES.entries()) {
     const assigned = svc.staff.map((k) => staffIds.get(k)!);
     let row = (
-      await sb.from("services").select("id").eq("company_id", companyId).eq("name", svc.name).maybeSingle()
+      await sb
+        .from("services")
+        .select("id")
+        .eq("company_id", companyId)
+        .eq("name", svc.name)
+        .maybeSingle()
     ).data;
     if (!row) {
       row = await must(
@@ -325,18 +417,102 @@ async function seed(sb: SupabaseClient) {
     mi: number;
     status: string;
   }> = [
-    { customer: "Ava Thompson", service: "Haircut & finish", staff: "maya", h: 9, mi: 0, status: "confirmed" },
-    { customer: "Noah Williams", service: "Blowout", staff: "priya", h: 9, mi: 30, status: "confirmed" },
-    { customer: "Emma Davis", service: "Colour & gloss", staff: "jordan", h: 10, mi: 0, status: "confirmed" },
-    { customer: "Liam Brown", service: "Facial treatment", staff: "sam", h: 10, mi: 15, status: "confirmed" },
-    { customer: "Sofia Garcia", service: "Balayage", staff: "maya", h: 11, mi: 0, status: "pending" },
-    { customer: "Mia Johnson", service: "Manicure", staff: "priya", h: 11, mi: 30, status: "confirmed" },
-    { customer: "Lucas Miller", service: "Haircut & finish", staff: "jordan", h: 13, mi: 0, status: "confirmed" },
-    { customer: "Amelia Wilson", service: "Facial treatment", staff: "sam", h: 13, mi: 30, status: "pending" },
-    { customer: "Ethan Moore", service: "Colour & gloss", staff: "priya", h: 14, mi: 0, status: "confirmed" },
-    { customer: "Harper Taylor", service: "Haircut & finish", staff: "maya", h: 15, mi: 0, status: "cancelled" },
-    { customer: "James Anderson", service: "Blowout", staff: "jordan", h: 15, mi: 30, status: "confirmed" },
-    { customer: "Isabella Thomas", service: "Haircut & finish", staff: "priya", h: 16, mi: 0, status: "confirmed" },
+    {
+      customer: "Ava Thompson",
+      service: "Haircut & finish",
+      staff: "maya",
+      h: 9,
+      mi: 0,
+      status: "confirmed",
+    },
+    {
+      customer: "Noah Williams",
+      service: "Blowout",
+      staff: "priya",
+      h: 9,
+      mi: 30,
+      status: "confirmed",
+    },
+    {
+      customer: "Emma Davis",
+      service: "Colour & gloss",
+      staff: "jordan",
+      h: 10,
+      mi: 0,
+      status: "confirmed",
+    },
+    {
+      customer: "Liam Brown",
+      service: "Facial treatment",
+      staff: "sam",
+      h: 10,
+      mi: 15,
+      status: "confirmed",
+    },
+    {
+      customer: "Sofia Garcia",
+      service: "Balayage",
+      staff: "maya",
+      h: 11,
+      mi: 0,
+      status: "pending",
+    },
+    {
+      customer: "Mia Johnson",
+      service: "Manicure",
+      staff: "priya",
+      h: 11,
+      mi: 30,
+      status: "confirmed",
+    },
+    {
+      customer: "Lucas Miller",
+      service: "Haircut & finish",
+      staff: "jordan",
+      h: 13,
+      mi: 0,
+      status: "confirmed",
+    },
+    {
+      customer: "Amelia Wilson",
+      service: "Facial treatment",
+      staff: "sam",
+      h: 13,
+      mi: 30,
+      status: "pending",
+    },
+    {
+      customer: "Ethan Moore",
+      service: "Colour & gloss",
+      staff: "priya",
+      h: 14,
+      mi: 0,
+      status: "confirmed",
+    },
+    {
+      customer: "Harper Taylor",
+      service: "Haircut & finish",
+      staff: "maya",
+      h: 15,
+      mi: 0,
+      status: "cancelled",
+    },
+    {
+      customer: "James Anderson",
+      service: "Blowout",
+      staff: "jordan",
+      h: 15,
+      mi: 30,
+      status: "confirmed",
+    },
+    {
+      customer: "Isabella Thomas",
+      service: "Haircut & finish",
+      staff: "priya",
+      h: 16,
+      mi: 0,
+      status: "confirmed",
+    },
   ];
   for (const b of day) {
     const row: Record<string, unknown> = {
@@ -397,7 +573,9 @@ async function seed(sb: SupabaseClient) {
     .from("plans")
     .select("code, name, price_cents, currency, is_active")
     .order("sort_order");
-  log(`seeded ${COMPANY_NAME}: ${SERVICES.length} services, ${STAFF.length} staff, ${day.length} bookings today (${TZ})`);
+  log(
+    `seeded ${COMPANY_NAME}: ${SERVICES.length} services, ${STAFF.length} staff, ${day.length} bookings today (${TZ})`,
+  );
   log(`disposable plans: ${JSON.stringify(plans ?? [])}`);
   return { companyId, ownerEmail };
 }
@@ -414,7 +592,8 @@ function chromiumExecutable(): string {
   const candidate = ["chrome-linux64/chrome", "chrome-linux/chrome"]
     .map((rel) => path.join(base, rel))
     .find((p) => fs.existsSync(p));
-  if (!candidate) throw new Error(`Chromium for playwright revision ${rev} not found under ${base}`);
+  if (!candidate)
+    throw new Error(`Chromium for playwright revision ${rev} not found under ${base}`);
   return candidate;
 }
 
@@ -470,7 +649,9 @@ async function main() {
             "que_cookie_consent_v1",
             JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
           );
-        } catch {}
+        } catch {
+          /* consent preset is best-effort in captures */
+        }
       });
 
       // (a) Public booking page: service list, then time selection.
@@ -482,7 +663,11 @@ async function main() {
       await serviceCard.click().catch(() => {});
       await settle(page, 2000);
       await shot(page, "raw-booking-provider.png");
-      await page.getByText("Maya Chen").first().click().catch(() => {});
+      await page
+        .getByText("Maya Chen")
+        .first()
+        .click()
+        .catch(() => {});
       await settle(page, 2500);
       // Pick a day two days out so time selection shows real available
       // slots regardless of the wall-clock time the capture runs at.
@@ -504,7 +689,10 @@ async function main() {
 
       // (b) Workspace: sign in as the sample owner.
       await page.goto(`${env.baseUrl}/auth`, { waitUntil: "domcontentloaded" });
-      await page.getByRole("button", { name: /^sign in$/i }).first().click();
+      await page
+        .getByRole("button", { name: /^sign in$/i })
+        .first()
+        .click();
       await page.locator('input[type="email"]').first().fill(ownerEmail);
       await page.locator('input[type="password"]').first().fill(QA_FIXTURE_PASSWORD);
       await page.locator('form button[type="submit"]').first().click();

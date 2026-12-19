@@ -16,7 +16,8 @@ export function QueSiteFooter() {
             <span className="mkt-footer__wordmark">{"QUE"}</span>
           </Link>
           <p className="mkt-footer__statement">
-            Appointment booking and management software for salons, studios and clinics. A product of Qubickle.
+            Appointment booking and management software for salons, studios and clinics. A product
+            of Qubickle.
           </p>
         </div>
 

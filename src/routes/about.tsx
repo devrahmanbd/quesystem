@@ -70,10 +70,10 @@ function AboutPage() {
             <div className="mkt-prose mt-6">
               <p className="mkt-body">
                 Appointment businesses often run their diary across several places at once. Some
-                bookings arrive by phone, some by message, and each staff member keeps a calendar
-                of their own. The result is familiar to anyone who has worked a front desk: double
-                bookings, gaps nobody noticed, and customers waiting for an answer about a time
-                that was free all along.
+                bookings arrive by phone, some by message, and each staff member keeps a calendar of
+                their own. The result is familiar to anyone who has worked a front desk: double
+                bookings, gaps nobody noticed, and customers waiting for an answer about a time that
+                was free all along.
               </p>
               <p className="mkt-body">
                 QUE brings that work into one place. The business defines its services, durations,
@@ -96,16 +96,16 @@ function AboutPage() {
             <h2 className="mkt-section-head">QUE and Qubickle</h2>
             <p className="mkt-lede mt-6">
               Qubickle builds focused software products for practical business operations. QUE and
-              QBX are separate products, bought and billed separately, each built around a
-              different job.
+              QBX are separate products, bought and billed separately, each built around a different
+              job.
             </p>
             <div className="mkt-two-products mt-10">
               <article className="mkt-product-panel mkt-product-panel--que">
                 <h3 className="mkt-panel__title">QUE, for appointments</h3>
                 <p className="mkt-body">
                   Online appointment booking for service businesses that need customers to choose a
-                  service, find an available time and book, with a shared diary the team can run
-                  the day from.
+                  service, find an available time and book, with a shared diary the team can run the
+                  day from.
                 </p>
                 <p className="mt-6">
                   <Link to="/features" className="mkt-link">
@@ -142,21 +142,32 @@ function AboutPage() {
               <div className="mkt-ruled__row">
                 <h3 className="mkt-ruled__title">Talk to us</h3>
                 <p className="mkt-ruled__body">
-                  Use the <Link to="/contact" className="mkt-link">contact page</Link> for sales
-                  questions, product support, security matters and partnership enquiries. Choosing
-                  the right category helps your message reach the people who can answer it.
+                  Use the{" "}
+                  <Link to="/contact" className="mkt-link">
+                    contact page
+                  </Link>{" "}
+                  for sales questions, product support, security matters and partnership enquiries.
+                  Choosing the right category helps your message reach the people who can answer it.
                 </p>
               </div>
               <div className="mkt-ruled__row">
                 <h3 className="mkt-ruled__title">Policies</h3>
                 <p className="mkt-ruled__body">
-                  <Link to="/legal/privacy" className="mkt-link">Privacy policy</Link>
+                  <Link to="/legal/privacy" className="mkt-link">
+                    Privacy policy
+                  </Link>
                   {" · "}
-                  <Link to="/legal/terms" className="mkt-link">Terms of service</Link>
+                  <Link to="/legal/terms" className="mkt-link">
+                    Terms of service
+                  </Link>
                   {" · "}
-                  <Link to="/refund-policy" className="mkt-link">Refund policy</Link>
+                  <Link to="/refund-policy" className="mkt-link">
+                    Refund policy
+                  </Link>
                   {" · "}
-                  <Link to="/security" className="mkt-link">Security</Link>
+                  <Link to="/security" className="mkt-link">
+                    Security
+                  </Link>
                 </p>
               </div>
             </div>

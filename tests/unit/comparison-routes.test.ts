@@ -79,13 +79,14 @@ describe("Comparison Hub & Competitor Pages Integrity", () => {
     expect(mcpRow).toBeUndefined();
   });
 
-  it("verifies the Acuity comparison states server-rendered booking pages without an invented load time", () => {
+  it("verifies the Acuity comparison states branded booking pages without an invented load time", () => {
     const acuity = getCompetitor("acuity");
     const deliveryRow = acuity?.capabilities.find((m) =>
       m.feature.includes("Booking page delivery"),
     );
     expect(deliveryRow).toBeDefined();
-    expect(deliveryRow?.que).toContain("Server-rendered");
+    expect(deliveryRow?.que).toContain("Branded booking pages");
+    expect(deliveryRow?.que).not.toMatch(/\d+\s*(ms|seconds?)/i);
   });
 
   it("comparison data contains no MCP server claims", () => {

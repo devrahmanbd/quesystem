@@ -60,8 +60,8 @@ function SolutionsIndexPage() {
           <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Booking for the way you work</h1>
             <p className="mkt-lede">
-              One shared diary and email reminders, shaped around clinics, studios, salons and
-              teams with more than one location.
+              One shared diary and email reminders, shaped around clinics, studios, salons and teams
+              with more than one location.
             </p>
           </div>
         </section>

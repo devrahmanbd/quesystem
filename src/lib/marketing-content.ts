@@ -152,29 +152,25 @@ export const platformPages: Record<string, MarketingPage> = {
         tag: "Clinic",
         title: "Confirm before the day fills",
         body: "New bookings arrive as pending, so the front desk can check the schedule before confirming.",
-        outcome:
-          "The team confirms bookings in order, and customers get an email once confirmed.",
+        outcome: "The team confirms bookings in order, and customers get an email once confirmed.",
       },
       {
         tag: "Studio",
         title: "Filling a cancelled slot",
         body: "A regular cancels a popular evening time, and the slot is released.",
-        outcome:
-          "The slot is offered to the waitlist instead of staying empty.",
+        outcome: "The slot is offered to the waitlist instead of staying empty.",
       },
       {
         tag: "Barbershop",
         title: "Staff working different hours",
         body: "Each barber has their own working hours, and customers choose who they book with.",
-        outcome:
-          "Customers only see times when their chosen barber is working.",
+        outcome: "Customers only see times when their chosen barber is working.",
       },
       {
         tag: "Wellness",
         title: "Reminders before appointments",
         body: "Customers receive an email reminder before their appointment.",
-        outcome:
-          "Fewer customers forget, and changes are handled before the day starts.",
+        outcome: "Fewer customers forget, and changes are handled before the day starts.",
       },
       {
         tag: "Two branches",
@@ -358,43 +354,37 @@ export const platformPages: Record<string, MarketingPage> = {
         tag: "Salon",
         title: "Price shown before booking",
         body: "A customer choosing between services sees the duration and price of each one on the booking page.",
-        outcome:
-          "Customers arrive knowing what the service costs, and pay at the salon as usual.",
+        outcome: "Customers arrive knowing what the service costs, and pay at the salon as usual.",
       },
       {
         tag: "Clinic",
         title: "Booking first, payment at visit",
         body: "Patients book and confirm by email, then pay at the clinic through its existing arrangements.",
-        outcome:
-          "The schedule and the customer record are in QUE, and payment is unchanged.",
+        outcome: "The schedule and the customer record are in QUE, and payment is unchanged.",
       },
       {
         tag: "Studio",
         title: "No commission on regulars",
         body: "Regular customers book their usual sessions online.",
-        outcome:
-          "The studio pays its flat subscription and keeps the full amount customers pay.",
+        outcome: "The studio pays its flat subscription and keeps the full amount customers pay.",
       },
       {
         tag: "Barbershop",
         title: "Clear prices, fewer questions",
         body: "Each service lists its price, so customers do not need to call to ask.",
-        outcome:
-          "The front desk spends less time answering price questions.",
+        outcome: "The front desk spends less time answering price questions.",
       },
       {
         tag: "Wellness",
         title: "Changed bookings, clear price",
         body: "When a booking is changed to a different service, the booking shows the new service and its price.",
-        outcome:
-          "Staff and customer see the same price before the appointment.",
+        outcome: "Staff and customer see the same price before the appointment.",
       },
       {
         tag: "Two branches",
         title: "Prices per branch",
         body: "Branches can run their own services and prices in one workspace.",
-        outcome:
-          "Customers see the price for the branch they are booking.",
+        outcome: "Customers see the price for the branch they are booking.",
       },
     ],
     compare: [
@@ -571,43 +561,37 @@ export const platformPages: Record<string, MarketingPage> = {
         tag: "Owner",
         title: "The morning check",
         body: "The owner opens the workspace and sees today's appointments, bookings awaiting confirmation and open slots.",
-        outcome:
-          "Decisions for the day start from the actual schedule.",
+        outcome: "Decisions for the day start from the actual schedule.",
       },
       {
         tag: "Manager",
         title: "A branch that needs attention",
         body: "A manager responsible for one branch checks its pending bookings and open capacity.",
-        outcome:
-          "Pending work is cleared before it becomes a problem.",
+        outcome: "Pending work is cleared before it becomes a problem.",
       },
       {
         tag: "Salon",
         title: "Which services get booked",
         body: "Booking counts by service show which services customers actually choose.",
-        outcome:
-          "Opening hours and staffing can follow real demand.",
+        outcome: "Opening hours and staffing can follow real demand.",
       },
       {
         tag: "Clinic",
         title: "Cancellations this week",
         body: "Cancelled bookings and released slots are visible together.",
-        outcome:
-          "Released time can be offered to the waitlist.",
+        outcome: "Released time can be offered to the waitlist.",
       },
       {
         tag: "Studio",
         title: "Busy and quiet times",
         body: "Bookings by staff member and time of day show where the schedule is full and where it is not.",
-        outcome:
-          "Quiet times can be promoted through your usual channels.",
+        outcome: "Quiet times can be promoted through your usual channels.",
       },
       {
         tag: "Staff member",
         title: "My day",
         body: "A staff member sees their own appointments and assigned customers.",
-        outcome:
-          "Staff start the day knowing who is coming in.",
+        outcome: "Staff start the day knowing who is coming in.",
       },
     ],
     compare: [
@@ -784,43 +768,37 @@ export const platformPages: Record<string, MarketingPage> = {
         tag: "Coach",
         title: "Personal calendar stays respected",
         body: "A coach connects Google Calendar, so existing commitments block booking availability.",
-        outcome:
-          "Customers are only offered times the coach can actually work.",
+        outcome: "Customers are only offered times the coach can actually work.",
       },
       {
         tag: "Clinic",
         title: "Outlook across the team",
         body: "Providers connect Outlook, and busy time blocks availability in QUE.",
-        outcome:
-          "The front desk stops offering times providers cannot take.",
+        outcome: "The front desk stops offering times providers cannot take.",
       },
       {
         tag: "Salon",
         title: "Email reminders",
         body: "Customers get an email confirmation and a reminder before their appointment.",
-        outcome:
-          "Changes and cancellations are communicated by email as well.",
+        outcome: "Changes and cancellations are communicated by email as well.",
       },
       {
         tag: "Studio",
         title: "Booking page on the website",
         body: "The studio publishes its branded booking page and links to it from its website.",
-        outcome:
-          "Customers book themselves instead of messaging the studio.",
+        outcome: "Customers book themselves instead of messaging the studio.",
       },
       {
         tag: "Wellness",
         title: "Online appointments, honestly",
         body: "A practitioner holds some appointments online and sends the meeting link separately.",
-        outcome:
-          "The booking, reminder and record are in QUE, and no meeting link is promised.",
+        outcome: "The booking, reminder and record are in QUE, and no meeting link is promised.",
       },
       {
         tag: "Two branches",
         title: "One workspace, both branches",
         body: "Both branches run services, staff and availability in one workspace.",
-        outcome:
-          "Customers book the branch they want, and managers see their scope.",
+        outcome: "Customers book the branch they want, and managers see their scope.",
       },
     ],
     compare: [
@@ -890,7 +868,6 @@ export const platformPages: Record<string, MarketingPage> = {
       },
     ],
   },
-
 };
 
 // ============================================================================
@@ -1012,43 +989,37 @@ export const solutionPages: Record<string, MarketingPage> = {
         tag: "Aesthetics",
         title: "Treatments of different lengths",
         body: "A short review and a longer treatment each carry their own duration and buffer time.",
-        outcome:
-          "Patients book the right length of appointment, and changeover time is protected.",
+        outcome: "Patients book the right length of appointment, and changeover time is protected.",
       },
       {
         tag: "Dermatology",
         title: "A cancellation on a full day",
         body: "A patient cancels a sought-after morning slot, and the time is released.",
-        outcome:
-          "The slot is offered to the waitlist instead of staying empty.",
+        outcome: "The slot is offered to the waitlist instead of staying empty.",
       },
       {
         tag: "Wellness clinic",
         title: "Confirming new patients",
         body: "New bookings arrive as pending, so the front desk can check the day before confirming.",
-        outcome:
-          "Patients get an email confirmation once the booking is accepted.",
+        outcome: "Patients get an email confirmation once the booking is accepted.",
       },
       {
         tag: "Group practice",
         title: "Several providers, one workspace",
         body: "Providers work different hours across branches, each with their own availability.",
-        outcome:
-          "Patients book the provider and branch they want.",
+        outcome: "Patients book the provider and branch they want.",
       },
       {
         tag: "Medspa",
         title: "Reminders before appointments",
         body: "Patients receive an email reminder before their treatment.",
-        outcome:
-          "Changes are handled before the day starts, not at the desk.",
+        outcome: "Changes are handled before the day starts, not at the desk.",
       },
       {
         tag: "Clinic manager",
         title: "Seeing the branch clearly",
         body: "A manager checks pending bookings and open capacity for their branch.",
-        outcome:
-          "Pending work is cleared and open slots are offered out.",
+        outcome: "Pending work is cleared and open slots are offered out.",
       },
     ],
     compare: [
@@ -1233,43 +1204,37 @@ export const solutionPages: Record<string, MarketingPage> = {
         tag: "Salon",
         title: "Stylists with different hours",
         body: "Each stylist has their own working hours, and customers book with the stylist they want.",
-        outcome:
-          "Customers only see times when their stylist is working.",
+        outcome: "Customers only see times when their stylist is working.",
       },
       {
         tag: "Studio",
         title: "A popular evening slot opens",
         body: "A regular cancels, the slot is released, and it is offered to the waitlist.",
-        outcome:
-          "Open capacity is offered to customers who wanted it.",
+        outcome: "Open capacity is offered to customers who wanted it.",
       },
       {
         tag: "Barbershop",
         title: "Prices without the phone call",
         body: "Services list their duration and price on the booking page.",
-        outcome:
-          "Customers book without calling to ask what it costs.",
+        outcome: "Customers book without calling to ask what it costs.",
       },
       {
         tag: "Wellness studio",
         title: "Confirming new customers",
         body: "New bookings sit as pending until the team confirms them.",
-        outcome:
-          "Customers receive an email once confirmed.",
+        outcome: "Customers receive an email once confirmed.",
       },
       {
         tag: "Two branches",
         title: "Staff across branches",
         body: "A staff member works at different branches on different days.",
-        outcome:
-          "Availability follows the person and the branch.",
+        outcome: "Availability follows the person and the branch.",
       },
       {
         tag: "Owner",
         title: "Seeing open capacity",
         body: "The owner checks today's appointments, pending bookings and open slots.",
-        outcome:
-          "The day can be filled deliberately instead of by luck.",
+        outcome: "The day can be filled deliberately instead of by luck.",
       },
     ],
     compare: [
@@ -1454,43 +1419,37 @@ export const solutionPages: Record<string, MarketingPage> = {
         tag: "Salon group",
         title: "Two branches, one owner view",
         body: "Each branch runs its own staff and services, and the owner sees both days in one workspace.",
-        outcome:
-          "Branch problems are visible without phoning each location.",
+        outcome: "Branch problems are visible without phoning each location.",
       },
       {
         tag: "Clinic group",
         title: "Managers per branch",
         body: "Each branch manager clears pending bookings and checks open capacity for their branch.",
-        outcome:
-          "Pending work does not wait for head office.",
+        outcome: "Pending work does not wait for head office.",
       },
       {
         tag: "Studio chain",
         title: "Staff across branches",
         body: "An instructor works at one branch on weekdays and another at weekends.",
-        outcome:
-          "Availability follows the instructor and the branch.",
+        outcome: "Availability follows the instructor and the branch.",
       },
       {
         tag: "Growing business",
         title: "Opening another branch",
         body: "The new branch is set up with its services, staff and hours in the same workspace.",
-        outcome:
-          "Customers book the new branch the same way as the others.",
+        outcome: "Customers book the new branch the same way as the others.",
       },
       {
         tag: "Wellness group",
         title: "Consistent customer experience",
         body: "Every branch confirms and reminds by email, with the same booking states.",
-        outcome:
-          "Customers get the same clear process at each branch.",
+        outcome: "Customers get the same clear process at each branch.",
       },
       {
         tag: "Owner",
         title: "Where capacity is being lost",
         body: "Open and released slots are visible by branch.",
-        outcome:
-          "Attention goes to the branch with time to fill.",
+        outcome: "Attention goes to the branch with time to fill.",
       },
     ],
     compare: [
@@ -1675,43 +1634,37 @@ export const solutionPages: Record<string, MarketingPage> = {
         tag: "Clinic group",
         title: "Several branches, clear scopes",
         body: "Branch managers coordinate their own branch while owners see the whole organisation.",
-        outcome:
-          "Responsibility for each branch's day is clear.",
+        outcome: "Responsibility for each branch's day is clear.",
       },
       {
         tag: "Salon group",
         title: "Consistent booking process",
         body: "Every branch uses the same booking states and email confirmation.",
-        outcome:
-          "Customers get the same process at each location.",
+        outcome: "Customers get the same process at each location.",
       },
       {
         tag: "Wellness group",
         title: "Staff access kept narrow",
         body: "Staff see their schedule and assigned appointments.",
-        outcome:
-          "Customer information is limited by role.",
+        outcome: "Customer information is limited by role.",
       },
       {
         tag: "Operations team",
         title: "Pending work across branches",
         body: "Bookings awaiting confirmation are visible as work to clear.",
-        outcome:
-          "Demand does not sit unanswered.",
+        outcome: "Demand does not sit unanswered.",
       },
       {
         tag: "Procurement",
         title: "Claims checked against the release",
         body: "The capabilities listed here are the ones in the current release, with limits named.",
-        outcome:
-          "Evaluation starts from what exists today.",
+        outcome: "Evaluation starts from what exists today.",
       },
       {
         tag: "Owner",
         title: "Open capacity by branch",
         body: "Released and open slots are visible per branch.",
-        outcome:
-          "Attention goes where time can still be filled.",
+        outcome: "Attention goes where time can still be filled.",
       },
     ],
     compare: [
@@ -1781,5 +1734,4 @@ export const solutionPages: Record<string, MarketingPage> = {
       },
     ],
   },
-
 };

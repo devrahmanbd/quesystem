@@ -23,7 +23,7 @@ export const Route = createFileRoute("/resources")({
     scripts: SSR_ONLY
       ? []
       : [
-        ...siteStructuredDataScripts(),
+          ...siteStructuredDataScripts(),
           {
             type: "application/ld+json" as const,
             children: JSON.stringify({

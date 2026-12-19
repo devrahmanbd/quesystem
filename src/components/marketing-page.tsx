@@ -104,9 +104,8 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   className="aspect-[16/9] w-full object-cover"
                 />
                 <figcaption className="border-t border-hairline px-6 py-3 text-sm text-ink-muted">
-                  Illustrative image of the{" "}
-                  {page.kind === "solution" ? "vertical" : "platform"} working surface, not a
-                  customer screenshot.
+                  Illustrative image of the {page.kind === "solution" ? "vertical" : "platform"}{" "}
+                  working surface, not a customer screenshot.
                 </figcaption>
               </figure>
             ) : null}
@@ -118,9 +117,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                     <dd className="font-display text-4xl font-bold text-ink md:text-5xl">
                       {m.value}
                     </dd>
-                    <dt className="mt-2 text-sm text-ink-muted">
-                      {m.label}
-                    </dt>
+                    <dt className="mt-2 text-sm text-ink-muted">{m.label}</dt>
                   </div>
                 ))}
               </dl>
@@ -237,9 +234,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   <p className="font-display text-5xl font-bold tracking-tight md:text-6xl">
                     {s.value}
                   </p>
-                  <p className="mt-3 text-sm text-background/60">
-                    {s.label}
-                  </p>
+                  <p className="mt-3 text-sm text-background/60">{s.label}</p>
                   {s.note ? <p className="mt-2 text-xs text-background/50">{s.note}</p> : null}
                 </div>
               ))}

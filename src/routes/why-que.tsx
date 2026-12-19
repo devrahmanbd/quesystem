@@ -41,8 +41,8 @@ function WhyQuePage() {
             <h1 className="mkt-display">When a booking link is not enough</h1>
             <p className="mkt-lede">
               A simple booking link works when one person offers one kind of appointment. It starts
-              to strain when several staff offer different services, at different times, across
-              more than one location. QUE is built for that second situation.
+              to strain when several staff offer different services, at different times, across more
+              than one location. QUE is built for that second situation.
             </p>
             <div className="mkt-statement__actions">
               <Link

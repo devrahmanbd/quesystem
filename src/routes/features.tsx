@@ -57,8 +57,7 @@ const SECTIONS: Array<{
   },
   {
     heading: "Running the diary",
-    intro:
-      "Once bookings arrive, the workspace keeps the whole team working from the same diary.",
+    intro: "Once bookings arrive, the workspace keeps the whole team working from the same diary.",
     rows: [
       {
         title: "Confirm or decline requests",
@@ -80,7 +79,8 @@ const SECTIONS: Array<{
   },
   {
     heading: "Customers and communication",
-    intro: "Booking details and customer history stay together, and customers hear from you by email.",
+    intro:
+      "Booking details and customer history stay together, and customers hear from you by email.",
     rows: [
       {
         title: "Customer records",
@@ -175,8 +175,8 @@ function FeaturesPage() {
                 <h2 className="mkt-section-head">The page your customers book from</h2>
                 <p className="mkt-body mt-6">
                   Customers see the services you publish, with the duration and price you set, and
-                  the times that are genuinely available. Your team works from the same diary
-                  behind that page, so what the customer books is what the front desk sees.
+                  the times that are genuinely available. Your team works from the same diary behind
+                  that page, so what the customer books is what the front desk sees.
                 </p>
                 <p className="mt-6">
                   <Link to="/auth" search={{ mode: "signup" }} className="mkt-link">
