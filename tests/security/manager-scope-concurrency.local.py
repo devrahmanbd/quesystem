@@ -7,11 +7,20 @@ import time
 if os.environ.get("SECURITY_TEST_TARGET") != "local" or not os.environ.get("DOCKER_HOST", "").startswith("unix://"):
     raise SystemExit("Use the dedicated disposable Supabase project and a local Docker socket.")
 
-CONTAINER = os.environ.get("QUE_PHASE01_DB_CONTAINER", "supabase_db_que-phase01-local")
-if CONTAINER not in {"supabase_db_que-phase01-local", "supabase_db_que-dec15-proof"}:
-    raise SystemExit("Unknown disposable Phase 01 database.")
+# Disposable containers only: the Phase 01 Supabase stack, or the CI
+# disposable gate container (QUE_RACE_DB_CONTAINER, set by
+# scripts/run-core-merge-disposable.sh). Never a production container.
+CONTAINER = os.environ.get(
+    "QUE_RACE_DB_CONTAINER",
+    os.environ.get("QUE_PHASE01_DB_CONTAINER", "supabase_db_que-phase01-local"),
+)
+if CONTAINER not in {"supabase_db_que-phase01-local", "supabase_db_que-dec15-proof"} and not (
+    "disposable" in CONTAINER and "que" in CONTAINER
+):
+    raise SystemExit("Unknown disposable database container.")
+DB_NAME = os.environ.get("QUE_RACE_DB_NAME", "postgres")
 PSQL = ["docker", "exec", "-i", CONTAINER, "psql", "-XqAt", "-U", "postgres",
-        "-d", "postgres", "-v", "ON_ERROR_STOP=1"]
+        "-d", DB_NAME, "-v", "ON_ERROR_STOP=1"]
 ACTOR = "be100000-0000-4000-8000-000000000003"
 SESSION = "be110000-0000-4000-8000-000000000003"
 BOOKING = "be600000-0000-4000-8000-000000000001"

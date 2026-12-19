@@ -15,6 +15,18 @@ name: Deploy (systemd)
 #   DEPLOY_HOST       SSH host (the production server)
 #   DEPLOY_USER       SSH user (root on the live server)
 #   DEPLOY_SSH_KEY    private key (ed25519)
+#   DEPLOY_HOST_KEY   pinned known_hosts line for DEPLOY_HOST
+#                     (output of `ssh-keyscan -H <host>` verified out of
+#                     band). The workflow fails closed without it; it
+#                     never trust-on-first-use keyscans (2026-12-19
+#                     audit, shard 18 finding 4).
+#
+# Gate (2026-12-19 audit fix): the target SHA must be reachable from
+# origin/main AND carry a successful "QUE Release Gate" check run.
+# Arbitrary ungated SHAs cannot ship. Note: `environment: production`
+# is only an approval gate if protection rules (required reviewers)
+# are configured on that environment in repo settings — configure
+# them; the workflow cannot enforce its own approval.
 # Required repo vars:
 #   HEALTHZ_URL       e.g. https://que.qubickle.com/api/public/healthz
 #   HOME_URL          e.g. https://que.qubickle.com/
@@ -39,21 +51,66 @@ concurrency:
   group: deploy-prod
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  checks: read
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Resolve and gate target SHA (on main + release gate green)
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          TARGET_SHA="${INPUT_SHA:-$(git rev-parse origin/main)}"
+          if ! printf '%s' "$TARGET_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::sha input must be a full 40-char commit SHA (got: $TARGET_SHA)"
+            exit 1
+          fi
+          if ! git cat-file -e "$TARGET_SHA^{commit}" 2>/dev/null; then
+            echo "::error::$TARGET_SHA is not a commit in this repository"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$TARGET_SHA" origin/main; then
+            echo "::error::$TARGET_SHA is not reachable from origin/main — refusing to deploy an unmerged commit"
+            exit 1
+          fi
+          # Required check: the release-gate verdict job for this exact SHA.
+          conclusion="$(gh api "repos/${{ github.repository }}/commits/$TARGET_SHA/check-runs" \
+            --jq '[.check_runs[] | select(.name == "QUE Release Gate")] | sort_by(.started_at) | last | .conclusion // "missing"')"
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::QUE Release Gate for $TARGET_SHA is '$conclusion', not success — refusing to deploy an ungated commit"
+            exit 1
+          fi
+          echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+          echo "Gate OK: $TARGET_SHA is on main with a green QUE Release Gate."
       - uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
-      - name: Add host key
+      - name: Add pinned host key
+        env:
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
         run: |
+          set -euo pipefail
+          if [ -z "$DEPLOY_HOST_KEY" ]; then
+            echo "::error::DEPLOY_HOST_KEY secret is not set — refusing trust-on-first-use ssh-keyscan"
+            exit 1
+          fi
           mkdir -p ~/.ssh
-          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+          printf '%s\n' "$DEPLOY_HOST_KEY" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
       - name: Deploy with health gate and rollback
         env:
-          SHA: ${{ inputs.sha }}
+          SHA: ${{ steps.gate.outputs.target_sha }}
           SKIP_BUILD: ${{ inputs.skip_build }}
           HEALTHZ: ${{ vars.HEALTHZ_URL }}
           HOME_URL: ${{ vars.HOME_URL }}
@@ -74,8 +131,18 @@ jobs:
           git fetch origin
           TARGET_SHA="${SHA:-$(git rev-parse origin/main)}"
           echo "deploying $TARGET_SHA (previous: $PREV_SHA)"
+          # Defence in depth on the host: the workflow already gated
+          # this SHA, but never reset to a commit that is not on main.
+          if ! git merge-base --is-ancestor "$TARGET_SHA" origin/main; then
+            echo "::error::$TARGET_SHA is not reachable from origin/main — refusing"
+            exit 1
+          fi
           git checkout main
           git reset --hard "$TARGET_SHA"
+          # Migration ledger must match the code being deployed. This
+          # does not apply migrations (that is a deliberate, backed-up
+          # step before deploy); it fails the deploy if they disagree.
+          bash scripts/deploy/migrate.sh "$APP_ROOT"
 
           BACKUP=".output.bak-deploy-$TARGET_SHA"
           # Remove a backup from an earlier deploy of this SHA first: `cp -r`

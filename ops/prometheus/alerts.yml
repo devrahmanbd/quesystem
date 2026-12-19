@@ -1,3 +1,30 @@
+# QUE Prometheus alert rules — the single canonical rule file.
+#
+# Installed on the production host at /etc/prometheus/rules/que-alerts.yml
+# and loaded via rule_files in /etc/prometheus/prometheus.yml, scraping
+# job "que-app" (127.0.0.1:3100 /api/public/metrics, bearer token from
+# platform_observability.prometheus_scrape_token via credentials_file).
+# See ops/README.md "Alerting" for the install/rollback procedure.
+#
+# Series discipline (2026-12-19 audit fix): every expression references
+# only series the app actually emits (src/lib/metrics.server.ts,
+# src/lib/tenant-domain-metrics.server.ts), Prometheus's own `up`, or
+# node-exporter series. Rules over non-emitted series were REMOVED, not
+# kept as decoration — they could never fire:
+#   QueHealthzFailing   probe_success (no blackbox exporter installed)
+#   QueHighErrorRate    http_requests_total (no HTTP instrumentation)
+#   HighRequestLatency* http_request_duration_seconds_bucket (same)
+#   ContainerRestartLoop container_start_time_seconds (no cadvisor)
+#   Postgres*           pg_* (no postgres_exporter installed)
+# Re-add a rule only together with the exporter/instrumentation that
+# emits its series. This file supersedes the former que-alerts.yml
+# ("PREPARED, NOT INSTALLED", job que-staging) — its error-volume and
+# scrape-absent rules are merged into que-core below; loading both
+# files would double-page.
+#
+# Note: que_*_total series are last-hour counts republished at each
+# scrape (metrics.server.ts), so increase() over them is an
+# approximation; thresholds are volume tripwires, not exact counts.
 groups:
   - name: que-core
     rules:
@@ -10,23 +37,34 @@ groups:
           summary: "QUE app target is down"
           description: "Prometheus cannot scrape /api/public/metrics for 2m+."
 
-      - alert: QueHealthzFailing
-        expr: probe_success{job="que-healthz"} == 0
-        for: 3m
+      # The job disappearing entirely (config loss) is a different
+      # failure from the target being down and needs its own signal.
+      - alert: QueScrapeAbsent
+        expr: absent(up{job="que-app"})
+        for: 5m
         labels:
           severity: critical
         annotations:
-          summary: "QUE healthz failing"
-          description: "/api/public/healthz returned non-200 for 3m+."
+          summary: "QUE scrape job is absent"
+          description: "No up series for job que-app — the scrape configuration is missing, not merely failing."
 
-      - alert: QueHighErrorRate
-        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) by (project)
-              / sum(rate(http_requests_total[5m])) by (project) > 0.05
+      - alert: QueErrorVolumeCritical
+        expr: sum(increase(que_errors_total{level=~"error|fatal"}[5m])) > 100
         for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical QUE error volume"
+          description: ">100 error/fatal events in 5m."
+
+      - alert: QueErrorsSustained
+        expr: sum(increase(que_errors_total[10m])) > 30
+        for: 10m
         labels:
           severity: warning
         annotations:
-          summary: "5xx rate > 5% on {{ $labels.project }}"
+          summary: "Sustained QUE errors"
+          description: ">30 error events in 10m."
 
   - name: que-infra
     rules:
@@ -50,16 +88,6 @@ groups:
         annotations:
           summary: "Disk critically full on {{ $labels.instance }}:{{ $labels.mountpoint }}"
 
-      # Container restarts (cadvisor) — >3 restarts in 15m signals a crash loop.
-      - alert: ContainerRestartLoop
-        expr: increase(container_start_time_seconds{name!=""}[15m]) > 3
-        for: 5m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Container {{ $labels.name }} restarting repeatedly"
-          description: ">3 restarts in 15m. Inspect `docker logs {{ $labels.name }}`."
-
       - alert: HostHighMemory
         expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.9
         for: 10m
@@ -68,47 +96,43 @@ groups:
         annotations:
           summary: "Host memory >90% on {{ $labels.instance }}"
 
-  - name: que-observability
-    rules:
-      # Sudden spike in application errors — 3x the prior hour's baseline,
-      # firing only when absolute volume is non-trivial (>10 errors).
-      - alert: PlatformErrorsSpike
-        expr: |
-          sum(rate(app_errors_total[5m])) by (project)
-            > on(project) (3 * sum(rate(app_errors_total[1h] offset 5m)) by (project))
-          and sum(increase(app_errors_total[5m])) by (project) > 10
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Error spike on {{ $labels.project }}"
-          description: "platform_errors inserts are >3x the prior hour baseline for 10m."
-
-      - alert: PlatformErrorsCritical
-        expr: sum(increase(app_errors_total{level=~"error|fatal"}[5m])) by (project) > 100
+      - alert: ExporterDown
+        expr: up{job="node"} == 0
         for: 5m
         labels:
           severity: critical
         annotations:
-          summary: "Critical error volume on {{ $labels.project }}"
-          description: ">100 error/fatal events in 5m."
+          summary: "node-exporter down on {{ $labels.instance }}"
+          description: "Prometheus has been unable to scrape node-exporter for 5m+; host alerts are blind."
 
-      # analytics_events grew faster than the 24h baseline (possible runaway
-      # tracker / abusive client). Pairs with the DB hard cap (10M rows).
-      - alert: AnalyticsEventsRunaway
+  - name: que-observability
+    rules:
+      - alert: PlatformErrorsSpike
         expr: |
-          sum(rate(app_analytics_events_total[5m])) by (project)
-            > on(project) (5 * sum(rate(app_analytics_events_total[24h] offset 5m)) by (project))
-          and sum(increase(app_analytics_events_total[5m])) by (project) > 500
+          sum(rate(que_platform_errors_total[5m]))
+            > (3 * sum(rate(que_platform_errors_total[1h] offset 5m)))
+          and sum(increase(que_platform_errors_total[5m])) > 10
         for: 10m
         labels:
           severity: warning
         annotations:
-          summary: "analytics_events ingest spike on {{ $labels.project }}"
+          summary: "Platform error spike"
+          description: "platform_errors inserts are >3x the prior hour baseline for 10m."
+
+      - alert: AnalyticsEventsRunaway
+        expr: |
+          sum(rate(que_analytics_events_total[5m]))
+            > (5 * sum(rate(que_analytics_events_total[24h] offset 5m)))
+          and sum(increase(que_analytics_events_total[5m])) > 500
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "analytics_events ingest spike"
           description: "5x the 24h baseline for 10m. Check for stuck clients or abuse."
 
       - alert: AnalyticsEventsCapApproaching
-        expr: app_analytics_events_total > 9000000
+        expr: que_analytics_events_total > 9000000
         for: 15m
         labels:
           severity: warning
@@ -117,109 +141,13 @@ groups:
           description: "Hard-cap trigger will start trimming rows. Verify nightly prune is running."
 
       - alert: ObservabilityPruneStale
-        expr: time() - app_observability_prune_last_run_timestamp_seconds > 129600
+        expr: time() - que_observability_prune_last_run_timestamp_seconds > 129600
         for: 30m
         labels:
           severity: warning
         annotations:
           summary: "Nightly prune_observability has not run in 36h"
           description: "Check pg_cron job 'prune-observability'."
-
-  - name: que-exporters
-    rules:
-      - alert: ExporterDown
-        expr: up{job=~"node|cadvisor|postgres|kong|prometheus"} == 0
-        for: 5m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Exporter {{ $labels.job }} down on {{ $labels.instance }}"
-          description: "Prometheus has been unable to scrape {{ $labels.job }} for 5m+."
-
-  - name: que-latency
-    rules:
-      # p95 HTTP latency above 1s for 10m+ on any project.
-      - alert: HighRequestLatencyP95
-        expr: |
-          histogram_quantile(0.95,
-            sum(rate(http_request_duration_seconds_bucket[5m])) by (le, project)
-          ) > 1
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "p95 latency >1s on {{ $labels.project }}"
-          description: "Investigate slow routes / DB queries."
-
-      - alert: HighRequestLatencyP99Critical
-        expr: |
-          histogram_quantile(0.99,
-            sum(rate(http_request_duration_seconds_bucket[5m])) by (le, project)
-          ) > 3
-        for: 5m
-        labels:
-          severity: critical
-        annotations:
-          summary: "p99 latency >3s on {{ $labels.project }}"
-
-  - name: que-database
-    rules:
-      # Postgres availability via postgres_exporter.
-      - alert: PostgresDown
-        expr: pg_up == 0
-        for: 2m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Postgres is unreachable"
-          description: "postgres_exporter pg_up=0 for 2m+."
-
-      # Connection saturation — >85% of max_connections in use for 10m.
-      - alert: PostgresConnectionsHigh
-        expr: |
-          sum(pg_stat_activity_count) by (instance)
-            / on(instance) pg_settings_max_connections > 0.85
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Postgres connections >85% of max on {{ $labels.instance }}"
-
-      # Database size growth — >85% of configured disk capacity. Adjust the
-      # 100GB denominator to match the actual data-disk size.
-      - alert: PostgresStorageHigh
-        expr: pg_database_size_bytes / (100 * 1024 * 1024 * 1024) > 0.85
-        for: 15m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Postgres DB {{ $labels.datname }} >85% of allocated storage"
-          description: "Increase the Lovable Cloud database disk size or prune large tables."
-
-      - alert: PostgresStorageCritical
-        expr: pg_database_size_bytes / (100 * 1024 * 1024 * 1024) > 0.95
-        for: 5m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Postgres DB {{ $labels.datname }} >95% of allocated storage"
-
-      # Replication / WAL lag (if streaming replication is configured).
-      - alert: PostgresReplicationLag
-        expr: pg_replication_lag_seconds > 60
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Postgres replication lag >60s on {{ $labels.instance }}"
-
-      - alert: PostgresDeadlocksRising
-        expr: increase(pg_stat_database_deadlocks[10m]) > 5
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Postgres deadlocks rising on {{ $labels.datname }}"
 
   - name: tls-edge
     rules:
@@ -257,10 +185,6 @@ groups:
 
   - name: que-secops
     rules:
-      # Fail-closed rate-limit events: when the rate-limit store fails, every
-      # decision must fail closed (reject). A burst of these means the Redis
-      # layer is down or the circuit breaker is tripped — a platform-wide
-      # availability and abuse-risk signal.
       - alert: QueRateLimitFailClosed
         expr: increase(que_rate_limit_fail_closed_total[10m]) > 5
         for: 2m
@@ -270,9 +194,6 @@ groups:
           summary: "Rate-limit store failing closed ({{ $value }} events in 10m)"
           description: "Every request is being rejected because the rate-limit store is unreachable. Check Redis and the fail-closed circuit."
 
-      # Stripe dispute rate: a rising dispute-to-booking ratio signals carding
-      # or a compromised merchant flow. Trips at 10% of disputes vs confirmed
-      # bookings within the window.
       - alert: QueDisputeRateHigh
         expr: que_dispute_rate_ratio > 0.10
         for: 15m
@@ -282,9 +203,6 @@ groups:
           summary: "Stripe dispute ratio {{ $value | humanize }} exceeds 10%"
           description: "Check payment_attempts for velocity spikes; consider gating bookings behind CAPTCHA."
 
-      # Cross-tenant attempt cluster: any cross-tenant read/write attempt is
-      # a tenant-isolation violation. More than 3 in 5 minutes means an
-      # active enumeration or misconfigured integration.
       - alert: QueCrossTenantAttemptCluster
         expr: increase(que_cross_tenant_attempts_total[5m]) > 3
         for: 2m
@@ -294,9 +212,6 @@ groups:
           summary: "Cross-tenant attempt cluster ({{ $value }} in 5m)"
           description: "Tenant-isolation boundary is being probed. Correlate with audit chain and blocklist pipeline."
 
-      # Invite/account-takeover pattern cluster: brute-force bursts, password
-      # reset probes, and lock-trigger events in a short window indicate an
-      # active ATO campaign.
       - alert: QueInviteATOCluster
         expr: increase(que_invite_ato_attempts_total[30m]) > 10
         for: 5m
@@ -306,9 +221,6 @@ groups:
           summary: "Account-takeover pattern cluster ({{ $value }} in 30m)"
           description: "Sign-in bursts / password-reset probes / lock triggers rising. Check MFA enforcement toggle."
 
-      # Backup age vs RPO: the most recent backup must not exceed the
-      # platform RPO target (24h). Aging past 36h means the DR posture has
-      # slipped below the recovery objective.
       - alert: QueBackupAgeVsRPO
         expr: que_backup_age_seconds > 86400
         for: 15m
@@ -318,8 +230,6 @@ groups:
           summary: "Backup age ({{ $value | humanizeDuration }}) exceeds 24h RPO"
           description: "Run backup_health check and verify pg_dump cron. See disaster-recovery-runbook.md."
 
-      # Restore-drill overdue: quarterly restore drills are mandatory. An age
-      # above 90 days means the DR posture is not being exercised.
       - alert: QueRestoreDrillOverdue
         expr: que_last_drill_age_seconds > 7776000
         for: 1h
@@ -329,9 +239,6 @@ groups:
           summary: "Last restore drill is >90 days old"
           description: "Schedule the next quarterly drill per disaster-recovery-runbook.md."
 
-      # Customer webhook delivery failure cluster: >100 failures in an hour
-      # means a downstream endpoint is down, a signature mismatch is
-      # misconfigured, or the dead-letter queue is filling.
       - alert: QueWebhookDeliveryFailureCluster
         expr: increase(que_webhook_delivery_failures_total[1h]) > 100
         for: 10m
@@ -341,8 +248,6 @@ groups:
           summary: "Webhook delivery failures ({{ $value }} in 1h)"
           description: "Check dead-letter queue growth and endpoint health. Auto-disable threshold may engage."
 
-      # Audit chain tamper candidate: any security event whose chain hash
-      # does not recompute from its predecessor.
       - alert: QueAuditChainBroken
         expr: que_chain_hash_broken_total > 0
         for: 5m
@@ -352,8 +257,6 @@ groups:
           summary: "{{ $value }} audit chain hash mismatch(es) detected"
           description: "Potential tampering of security_events. Run the quarterly audit pass and preserve evidence."
 
-      # Chain rebuild overdue: pre-chain events older than 7 days indicate
-      # the chain-backfill job has not run since the Phase 28 rollout.
       - alert: QueAuditChainBackfillStale
         expr: que_prechain_events_total > 100
         for: 1h
