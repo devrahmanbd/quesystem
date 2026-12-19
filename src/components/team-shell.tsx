@@ -609,9 +609,26 @@ export function TeamShell({ children }: { children: ReactNode }) {
                 </button>
               )}
               {ownerShell && (
-                <Link to="/dashboard" className="owner-shell-brand" aria-label="QUE Home">
+                <a
+                  href="/dashboard"
+                  className="owner-shell-brand"
+                  aria-label="QUE Home"
+                  onClick={(event) => {
+                    if (
+                      event.defaultPrevented ||
+                      event.metaKey ||
+                      event.ctrlKey ||
+                      event.shiftKey ||
+                      event.altKey ||
+                      event.button !== 0
+                    )
+                      return;
+                    event.preventDefault();
+                    navigate({ to: "/dashboard" });
+                  }}
+                >
                   <span aria-hidden="true">Q</span>
-                </Link>
+                </a>
               )}
               {!ownerShell && currentLink && (
                 <nav className="workspace-topbar__breadcrumb" aria-label="Breadcrumb">

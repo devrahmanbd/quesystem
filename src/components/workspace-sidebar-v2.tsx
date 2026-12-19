@@ -262,25 +262,55 @@ function OwnerRailNavigation({
   // rail marks the current page so aria-current stays unique document-wide.
   markCurrent?: boolean;
 }) {
-  const renderLink = (link: TeamLink) => (
-    <Link
-      key={link.to}
-      to={link.to as "/dashboard"}
-      preload="intent"
-      onClick={onNavigate}
-      className="owner-stitch-rail__link"
-      activeOptions={{ exact: link.to === "/dashboard" }}
-      aria-current={
-        markCurrent &&
-        (pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`)))
-          ? "page"
-          : undefined
-      }
-    >
-      {ownerRailIcons[link.label]}
-      <span>{link.label}</span>
-    </Link>
-  );
+  const navigate = useNavigate();
+  const renderLink = (link: TeamLink) =>
+    markCurrent ? (
+      <Link
+        key={link.to}
+        to={link.to as "/dashboard"}
+        preload="intent"
+        onClick={onNavigate}
+        className="owner-stitch-rail__link"
+        activeOptions={{ exact: link.to === "/dashboard" }}
+        aria-current={
+          markCurrent &&
+          (pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`)))
+            ? "page"
+            : undefined
+        }
+      >
+        {ownerRailIcons[link.label]}
+        <span>{link.label}</span>
+      </Link>
+    ) : (
+      <a
+        key={link.to}
+        href={link.to}
+        onClick={(event) => {
+          if (
+            event.defaultPrevented ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0
+          )
+            return;
+          event.preventDefault();
+          onNavigate?.();
+          navigate({ to: link.to as "/dashboard" });
+        }}
+        className="owner-stitch-rail__link"
+        data-active={
+          pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`))
+            ? "true"
+            : undefined
+        }
+      >
+        {ownerRailIcons[link.label]}
+        <span>{link.label}</span>
+      </a>
+    );
   const home = links.find((link) => link.to === "/dashboard");
   const dailyWork = links.filter((link) => link.group === "Work" && link.to !== "/dashboard");
   const business = links.filter((link) => link.group === "Business");
