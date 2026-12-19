@@ -6,8 +6,7 @@
  */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
-import { getRequestHeader } from "@tanstack/react-start/server";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Bell,
@@ -160,17 +159,6 @@ const staffLinks: TeamLink[] = [
   staffProfileLink,
 ];
 
-// Presentation preference only. Read the same first-party cookie during SSR
-// and hydration so a saved Owner rail width is applied before the first paint.
-const ownerRailCookie = "que_owner_rail";
-const readOwnerRailCollapsed = createIsomorphicFn()
-  .server(() => hasCollapsedOwnerRail(getRequestHeader("cookie") ?? ""))
-  .client(() => hasCollapsedOwnerRail(document.cookie));
-
-function hasCollapsedOwnerRail(cookies: string) {
-  return cookies.split(";").some((cookie) => cookie.trim() === `${ownerRailCookie}=collapsed`);
-}
-
 const ownerShellLinks: TeamLink[] = [
   ...teamLinks.slice(0, 3),
   { to: "/dashboard/customers", label: "Customers", icon: User, group: "Work" },
@@ -227,10 +215,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // Book action, so the topbar cluster is three members.
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
   const [legacyRailCollapsed, setLegacyRailCollapsed] = useState(false);
-  const [ownerRailCollapsed, setOwnerRailCollapsed] = useState(
-    () => isDashboardPath && readOwnerRailCollapsed(),
-  );
-  const sidebarCollapsed = ownerShell ? ownerRailCollapsed : legacyRailCollapsed;
+  const sidebarCollapsed = !ownerShell && legacyRailCollapsed;
   useEffect(() => {
     try {
       setLegacyRailCollapsed(localStorage.getItem("que.sidebar.collapsed") === "true");
@@ -241,12 +226,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
 
   function toggleSidebar() {
     const next = !sidebarCollapsed;
-    if (ownerShell) {
-      setOwnerRailCollapsed(next);
-      const secure = window.location.protocol === "https:" ? "; Secure" : "";
-      document.cookie = `${ownerRailCookie}=${next ? "collapsed" : "expanded"}; Path=/dashboard; Max-Age=31536000; SameSite=Lax${secure}`;
-      return;
-    }
     setLegacyRailCollapsed(next);
     try {
       localStorage.setItem("que.sidebar.collapsed", String(next));

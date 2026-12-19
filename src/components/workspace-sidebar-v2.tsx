@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 /**
  * Daylight Relay design reminder: a stable capability-led navigation surface
  * pairs quiet porcelain material with semantic icon wells. The desktop rail
@@ -48,7 +49,6 @@ type RouteListProps = Pick<WorkspaceSidebarV2Props, "groups" | "links" | "pathna
   onRouteChange?: () => void;
   variant: "desktop" | "mobile";
   compact?: boolean;
-  ownerShell?: boolean;
 };
 
 /**
@@ -65,7 +65,6 @@ function RouteList({
   onRouteChange,
   variant,
   compact = false,
-  ownerShell = false,
 }: RouteListProps) {
   return (
     <nav
@@ -75,8 +74,7 @@ function RouteList({
       {groups.map((group) => {
         const groupLinks = links.filter((link) => link.group === group);
         if (!groupLinks.length) return null;
-        const details =
-          ownerShell && group === "Business" ? { label: "Business" } : groupDetails(group);
+        const details = groupDetails(group);
         return (
           <section
             className="workspace-sidebar-v2__group"
@@ -96,7 +94,6 @@ function RouteList({
                 return (
                   <Link
                     key={link.to}
-                    data-owner-home={ownerShell && link.to === "/dashboard" ? "" : undefined}
                     aria-label={compact ? link.label : undefined}
                     title={compact ? link.label : undefined}
                     to={link.to as "/dashboard"}
@@ -121,6 +118,184 @@ function RouteList({
   );
 }
 
+// Copy the Owner rail glyph geometry from the supplied Stitch export.
+const ownerRailIcons: Record<string, ReactNode> = {
+  Home: (
+    <svg
+      width="16"
+      height="16"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+    </svg>
+  ),
+  Calendar: (
+    <svg
+      width="16"
+      height="16"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+    </svg>
+  ),
+  Bookings: (
+    <svg
+      width="16"
+      height="16"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+      <rect x="9" y="3" width="6" height="4" rx="1" />
+      <path d="M9 12h6M9 16h4" />
+    </svg>
+  ),
+  Customers: (
+    <svg
+      width="16"
+      height="16"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20a8 8 0 0 1 16 0" />
+    </svg>
+  ),
+  Services: (
+    <svg
+      width="16"
+      height="16"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6M9 13h6M9 17h4" />
+    </svg>
+  ),
+  Team: (
+    <svg
+      width="16"
+      height="16"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  ),
+  Locations: (
+    <svg
+      width="16"
+      height="16"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+      <circle cx="12" cy="10" r="3" />
+    </svg>
+  ),
+  Settings: (
+    <svg
+      width="16"
+      height="16"
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  ),
+};
+
+function OwnerRailNavigation({
+  links,
+  pathname,
+  onNavigate,
+}: Pick<WorkspaceSidebarV2Props, "links" | "pathname"> & { onNavigate?: () => void }) {
+  const renderLink = (link: TeamLink) => (
+    <Link
+      key={link.to}
+      to={link.to as "/dashboard"}
+      preload="intent"
+      onClick={onNavigate}
+      className="owner-stitch-rail__link"
+      activeOptions={{ exact: link.to === "/dashboard" }}
+      aria-current={
+        pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`))
+          ? "page"
+          : undefined
+      }
+    >
+      {ownerRailIcons[link.label]}
+      <span>{link.label}</span>
+    </Link>
+  );
+  const home = links.find((link) => link.to === "/dashboard");
+  const dailyWork = links.filter((link) => link.group === "Work" && link.to !== "/dashboard");
+  const business = links.filter((link) => link.group === "Business");
+  return (
+    <nav className="owner-stitch-rail__nav" aria-label="Primary navigation">
+      {home && <div>{renderLink(home)}</div>}
+      {dailyWork.length > 0 && (
+        <div className="owner-stitch-rail__group">
+          <p>Daily work</p>
+          {dailyWork.map(renderLink)}
+        </div>
+      )}
+      {business.length > 0 && (
+        <div className="owner-stitch-rail__group">
+          <p>Business</p>
+          {business.map(renderLink)}
+        </div>
+      )}
+    </nav>
+  );
+}
+
 export function WorkspaceSidebarV2({
   collapsed,
   ownerShell = false,
@@ -137,11 +312,15 @@ export function WorkspaceSidebarV2({
 }: WorkspaceSidebarV2Props) {
   const navigate = useNavigate();
   const utilityRoute = isManager ? settingsPath : "/account/bookings";
-  const utilityLabel = isManager
-    ? ownerShell
-      ? "Settings"
-      : "Workspace settings"
-    : "My appointments";
+  const utilityLabel = isManager ? "Workspace settings" : "My appointments";
+  const ownerSettings = (onClick?: () => void) => (
+    <div className="owner-stitch-rail__footer">
+      <Link to={settingsPath} className="owner-stitch-rail__link" onClick={onClick}>
+        {ownerRailIcons.Settings}
+        <span>Settings</span>
+      </Link>
+    </div>
+  );
   const UtilityIcon = isManager ? Settings2 : CalendarDays;
   /* Follow-up-6 (g): the footer utility is a shortcut, not a nav item — and
    * for managers it duplicates a nav destination ("Workspace profile" goes
@@ -184,20 +363,30 @@ export function WorkspaceSidebarV2({
 
   return (
     <>
-      <aside
-        id="workspace-desktop-sidebar"
-        className="workspace-sidebar-v2"
-        aria-label="Workspace sidebar"
-        data-prism-zone="navigation"
-      >
-        {/* The brand block is navigation, not a nav item: it must never
-         * carry aria-current="page". A TanStack Link forces
-         * aria-current="page" whenever its route is active, which would
-         * duplicate the sidebar single current item on /dashboard
-         * (harness check (i) counts document-wide). A plain anchor +
-         * navigate keeps client-side routing without ever being current. */}
-        <div className="workspace-sidebar-v2__identity-row">
-          {!ownerShell && (
+      {ownerShell ? (
+        <aside
+          id="workspace-desktop-sidebar"
+          className="workspace-sidebar-v2 owner-stitch-rail"
+          aria-label="Workspace sidebar"
+          data-prism-zone="navigation"
+        >
+          <OwnerRailNavigation links={links} pathname={pathname} />
+          {ownerSettings()}
+        </aside>
+      ) : (
+        <aside
+          id="workspace-desktop-sidebar"
+          className="workspace-sidebar-v2"
+          aria-label="Workspace sidebar"
+          data-prism-zone="navigation"
+        >
+          {/* The brand block is navigation, not a nav item: it must never
+           * carry aria-current="page". A TanStack Link forces
+           * aria-current="page" whenever its route is active, which would
+           * duplicate the sidebar single current item on /dashboard
+           * (harness check (i) counts document-wide). A plain anchor +
+           * navigate keeps client-side routing without ever being current. */}
+          <div className="workspace-sidebar-v2__identity-row">
             <a
               href={homePath}
               className="workspace-sidebar-v2__identity"
@@ -225,29 +414,32 @@ export function WorkspaceSidebarV2({
                 <p className="workspace-sidebar-v2__workspace-mode">QUE Workspace</p>
               </div>
             </a>
-          )}
-          <button
-            type="button"
-            className="workspace-sidebar-v2__collapse"
-            aria-controls="workspace-desktop-sidebar"
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={onToggleCollapse}
-          >
-            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-          </button>
-        </div>
-        <RouteList
-          groups={groups}
-          links={links}
-          pathname={pathname}
-          variant="desktop"
-          compact={collapsed}
-          ownerShell={ownerShell}
-        />
-        <div className="workspace-sidebar-v2__footer">{utility}</div>
-      </aside>
+            <button
+              type="button"
+              className="workspace-sidebar-v2__collapse"
+              aria-controls="workspace-desktop-sidebar"
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={onToggleCollapse}
+            >
+              {collapsed ? (
+                <ChevronRight className="h-4 w-4" />
+              ) : (
+                <ChevronLeft className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+          <RouteList
+            groups={groups}
+            links={links}
+            pathname={pathname}
+            variant="desktop"
+            compact={collapsed}
+          />
+          <div className="workspace-sidebar-v2__footer">{utility}</div>
+        </aside>
+      )}
 
       <Sheet open={navigationOpen} onOpenChange={onNavigationOpenChange}>
         <SheetContent
@@ -256,28 +448,44 @@ export function WorkspaceSidebarV2({
           className={`workspace-sidebar-v2__sheet que-stitch-navigation w-[min(22rem,calc(100vw-1.25rem))] max-w-none border-r-0 p-0${ownerShell ? " que-owner-shell-sheet" : ""}`}
           aria-label="Workspace navigation"
         >
-          <SheetHeader className="workspace-sidebar-v2__sheet-header text-left">
-            <SheetTitle className="workspace-sidebar-v2__sheet-title">
-              {companyIdentityLabel || "Workspace menu"}
-            </SheetTitle>
-            <SheetDescription className="sr-only">
-              Go to a workspace page or open settings.
-            </SheetDescription>
-          </SheetHeader>
-          <RouteList
-            groups={groups}
-            links={links}
-            pathname={pathname}
-            variant="mobile"
-            ownerShell={ownerShell}
-            onRouteChange={() => onNavigationOpenChange(false)}
-          />
-          <div
-            className="workspace-sidebar-v2__sheet-footer"
-            onClick={() => onNavigationOpenChange(false)}
-          >
-            {utility}
-          </div>
+          {ownerShell ? (
+            <>
+              <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
+              <SheetDescription className="sr-only">
+                Go to an Owner workspace page.
+              </SheetDescription>
+              <OwnerRailNavigation
+                links={links}
+                pathname={pathname}
+                onNavigate={() => onNavigationOpenChange(false)}
+              />
+              {ownerSettings(() => onNavigationOpenChange(false))}
+            </>
+          ) : (
+            <>
+              <SheetHeader className="workspace-sidebar-v2__sheet-header text-left">
+                <SheetTitle className="workspace-sidebar-v2__sheet-title">
+                  {companyIdentityLabel || "Workspace menu"}
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  Go to a workspace page or open settings.
+                </SheetDescription>
+              </SheetHeader>
+              <RouteList
+                groups={groups}
+                links={links}
+                pathname={pathname}
+                variant="mobile"
+                onRouteChange={() => onNavigationOpenChange(false)}
+              />
+              <div
+                className="workspace-sidebar-v2__sheet-footer"
+                onClick={() => onNavigationOpenChange(false)}
+              >
+                {utility}
+              </div>
+            </>
+          )}
         </SheetContent>
       </Sheet>
     </>

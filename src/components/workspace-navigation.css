@@ -886,10 +886,6 @@
   background: var(--shell-bg);
 }
 
-.que-workspace.que-stitch-navigation.que-owner-shell[data-sidebar-collapsed="true"] {
-  --owner-shell-rail: 64px;
-}
-
 .que-workspace.que-stitch-navigation.que-owner-shell .workspace-topbar--sidebar {
   block-size: var(--owner-shell-header);
   min-block-size: var(--owner-shell-header);
@@ -1012,111 +1008,112 @@
   background: var(--owner-shell-frame);
 }
 
-.que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2__identity-row {
-  position: absolute;
-  inset: auto 12px 12px auto;
-  z-index: 1;
-  min-block-size: 0;
-  border: 0;
-  padding: 0;
+/* The Owner desktop rail and compact drawer share the markup and spacing of
+   the Stitch aside. They never enter the legacy menu-grid rules. */
+.owner-stitch-rail__nav {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-inline-size: 0;
+  padding: 16px 12px 0;
 }
 
-.que-owner-shell .workspace-sidebar-v2__collapse {
-  min-inline-size: 32px;
-  min-block-size: 28px;
+.owner-stitch-rail__group {
+  display: grid;
+  gap: 4px;
 }
 
-:is(.que-owner-shell, .que-owner-shell-sheet)
-  .workspace-sidebar-v2__group[data-group="work"] {
+.owner-stitch-rail__group > p {
+  margin: 0;
+  padding: 0 12px 4px;
+  color: var(--shell-muted);
+  font: 300 12px/16px var(--que-font-body);
+}
+
+.owner-stitch-rail__link {
+  display: flex;
+  align-items: center;
+  block-size: 40px;
+  gap: 12px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--shell-text);
+  font: 300 14px/20px var(--que-font-body);
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.owner-stitch-rail__link > svg {
+  flex: none;
+  color: var(--shell-muted);
+}
+
+.owner-stitch-rail__link:is(:hover, :focus-visible) {
+  background: var(--shell-hover);
+}
+
+.owner-stitch-rail__link[aria-current="page"] {
+  border-color: var(--shell-divider);
+  background: var(--shell-selected);
+  font-weight: 400;
+}
+
+.owner-stitch-rail__link[aria-current="page"] > svg {
+  color: currentColor;
+}
+
+.owner-stitch-rail__footer {
+  padding: 12px;
+  border-block-start: 1px solid var(--shell-divider);
+}
+
+#workspace-sidebar-v2-mobile.que-owner-shell-sheet {
   display: flex;
   flex-direction: column;
+  inline-size: min(244px, calc(100vw - 16px));
+  max-inline-size: none;
+  padding: 32px 0 0;
+  gap: 0;
+  overflow-y: auto;
+  background: #dfe3e8;
+  color: var(--shell-text);
 }
 
-:is(.que-owner-shell, .que-owner-shell-sheet)
-  .workspace-sidebar-v2__group[data-group="work"] .workspace-sidebar-v2__routes {
-  display: contents;
-}
-
-:is(.que-owner-shell, .que-owner-shell-sheet) [data-owner-home] {
-  order: -1;
-  margin-block-end: 16px;
-}
-
-:is(.que-owner-shell, .que-owner-shell-sheet) .workspace-sidebar-v2__group-label {
-  margin: 0;
-  padding: 5px 12px;
-  font: 500 12px/16px var(--que-font-body);
-}
-
-.que-workspace.que-stitch-navigation.que-owner-shell
-  .workspace-sidebar-v2__nav .workspace-sidebar-v2__route,
-.workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet
-  .workspace-sidebar-v2__route {
-  min-block-size: 44px;
-  gap: 12px;
-  border-radius: 8px;
-  font: 400 14px/20px var(--que-font-body);
-}
-
-.que-workspace.que-stitch-navigation.que-owner-shell
-  .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"])::before,
-.workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet
-  .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"])::before {
-  display: none;
-}
-
-.que-owner-shell .workspace-sidebar-v2__route-icon svg,
-.que-owner-shell-sheet .workspace-sidebar-v2__route-icon svg {
-  inline-size: 16px;
-  block-size: 16px;
-  stroke-width: 1.5;
+#workspace-sidebar-v2-mobile.que-owner-shell-sheet > .owner-stitch-rail__footer {
+  margin-block-start: auto;
 }
 
 @media (min-width: 1024px) {
   .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
-    inset-block-start: var(--owner-shell-header);
-    block-size: calc(100dvh - var(--owner-shell-header));
+    position: fixed;
+    inset: var(--owner-shell-header) auto 0 0;
+    block-size: auto;
     inline-size: var(--owner-shell-rail);
-    padding-inline: 0;
+    padding: 0;
+    border: 0;
+    background: #dfe3e8;
+    justify-content: space-between;
     transition: none;
   }
 
   .que-workspace.que-stitch-navigation.que-owner-shell .workspace-main-grid--sidebar {
     padding: 0 0 0 var(--owner-shell-rail);
   }
+}
 
-  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2__nav--desktop {
-    padding: 16px 12px 12px;
-    overflow: visible;
+@media (min-width: 1024px) and (max-height: 520px) {
+  .que-workspace.que-stitch-navigation.que-owner-shell {
+    position: relative;
   }
 
-  .que-workspace.que-stitch-navigation.que-owner-shell:not([data-sidebar-collapsed="true"])
-    .workspace-sidebar-v2__footer {
-    padding-inline-end: 52px;
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
+    position: absolute;
+    min-block-size: 480px;
   }
 
-  .que-workspace.que-stitch-navigation.que-owner-shell[data-sidebar-collapsed="true"]
-    .workspace-sidebar-v2__identity-row {
-    inset: auto 16px 60px auto;
-  }
-
-  /* At short heights, let the document carry the rail rather than adding
-     another scroll surface inside the navigation. */
-  @media (max-height: 560px) {
-    .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
-      position: absolute;
-      block-size: auto;
-      min-block-size: calc(100dvh - var(--owner-shell-header));
-    }
-
-    .que-workspace.que-stitch-navigation.que-owner-shell .workspace-route-content {
-      min-block-size: max(520px, calc(100dvh - var(--owner-shell-header)));
-    }
-  }
-
-  .que-workspace.que-stitch-navigation.que-owner-shell[data-sidebar-collapsed="true"]
-    .workspace-sidebar-v2__nav--desktop {
-    padding-inline: 8px;
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-route-content {
+    min-block-size: 480px;
   }
 }
 

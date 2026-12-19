@@ -92,15 +92,20 @@ test.describe("local populated dashboard visual fixture", () => {
           `${viewport.name} dock target must be at least 48 px high`,
         ).toBeGreaterThanOrEqual(48);
         await expect(bookingsLink).toHaveAttribute("href", "/dashboard/bookings");
+        await menuTrigger.click();
+        const drawer = page.getByRole("dialog", { name: "Workspace navigation" });
+        await expect(drawer).toHaveCSS("background-color", "rgb(223, 227, 232)");
+        await expect(drawer.getByRole("link", { name: "Bookings" })).toHaveCSS("height", "40px");
+        await page.keyboard.press("Escape");
+        await expect(drawer).toBeHidden();
       } else {
         const sidebar = page.locator(".workspace-sidebar-v2").first();
         await expect(sidebar).toBeVisible();
         const bookingsLink = sidebar.getByRole("link", { name: "Bookings" });
-        const sidebarBox = await bookingsLink.boundingBox();
-        expect(
-          sidebarBox?.height,
-          `${viewport.name} sidebar destination must be at least 44 px high`,
-        ).toBeGreaterThanOrEqual(44);
+        await expect(sidebar).toHaveCSS("width", "244px");
+        await expect(sidebar).toHaveCSS("background-color", "rgb(223, 227, 232)");
+        await expect(bookingsLink).toHaveCSS("height", "40px");
+        await expect(sidebar.getByRole("button", { name: /collapse sidebar/i })).toHaveCount(0);
         await expect(bookingsLink).toHaveAttribute("href", "/dashboard/bookings");
       }
 
