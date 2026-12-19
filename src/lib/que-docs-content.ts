@@ -162,7 +162,11 @@ export const DOC_PAGES: DocPage[] = [
             "Booking operations",
           ],
           ["Availability", "Computed from services, staff, resources, overrides", "Availability"],
-          ["Reminders", "Email reminders in beta; SMS/WhatsApp channels are off until beta v2", "Reminders"],
+          [
+            "Reminders",
+            "Email reminders in beta; SMS/WhatsApp channels are off until beta v2",
+            "Reminders",
+          ],
           ["Automation", "Triggered messages relative to booking start", "Workflows"],
           ["Calendar", "Google Calendar sync and read-only external feeds", "Calendar sync"],
           ["Payments", "Deferred in beta — no checkout, deposits, or card holds yet", "Payments"],
@@ -1327,8 +1331,7 @@ export const DOC_PAGES: DocPage[] = [
     owner: "QUE Product and Engineering",
     seo: {
       title: "Payments — QUE Documentation",
-      description:
-        "Payments status in beta: deferred — no checkout, deposits, or card holds.",
+      description: "Payments status in beta: deferred — no checkout, deposits, or card holds.",
     },
     blocks: [
       {

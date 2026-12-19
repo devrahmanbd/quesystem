@@ -107,7 +107,7 @@ describe(
       const mc = SOURCES.find((s) => s.path.endsWith("marketing-content.ts"))!;
       expect(mc.text).not.toMatch(/drip campaigns?/i);
       expect(mc.text).not.toMatch(/mailchimp/i);
-      expect(mc.text).toMatch(/re-enrollment (queues|lists)/i);
+      expect(mc.text).toMatch(/offered to (customers on )?the waitlist/i);
     });
   },
 );

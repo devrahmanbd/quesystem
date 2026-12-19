@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, jsonLdScripts, publicMetaFor, canonicalLink } from "@/lib/public-meta";
+import { BRAND_DESCRIPTION, buildContactPageJsonLd } from "@/lib/public-seo";
 import { keywordsFor } from "@/lib/seo-keywords";
 import {
   activePublicLeadAttempts,
@@ -94,11 +95,23 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: publicMetaFor("/contact", {
       keywords: keywordsFor("/contact"),
-      title: "Contact — QUE Support",
+      title: "Contact QUE — sales, support and security questions",
       description:
-        "Choose the right QUE contact route and send enough context for a useful response.",
+        "Contact the QUE team about pricing, getting set up, product support, security or partnerships. Choose a category and tell us how your diary works today.",
     }),
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [canonicalLink("/contact"), { rel: "stylesheet", href: marketingCss }],
+    scripts: [
+      ...jsonLdScripts([
+        buildContactPageJsonLd(
+          { baseUrl: "https://que.qubickle.com", tagline: BRAND_DESCRIPTION },
+          "https://que.qubickle.com/contact",
+        ),
+      ]),
+      ...breadcrumbScripts([
+        ["Home", "/"],
+        ["Contact", "/contact"],
+      ]),
+    ],
   }),
   component: ContactPage,
 });
@@ -203,20 +216,31 @@ function ContactPage() {
       <main id="que-main-content" tabIndex={-1}>
         <section className="mkt-section mkt-section--first">
           <div className="mkt-container mkt-statement">
-            <p className="mkt-eyebrow mkt-eyebrow--muted">Contact</p>
-            <h1 className="mkt-display">Tell us what you’re trying to make easier.</h1>
+            <h1 className="mkt-display">Contact us</h1>
             <p className="mkt-lede">
-              No generic form and no sales wall: every request is routed to the team that can
-              actually answer it. The more context you share, the more useful our first reply will
-              be.
+              Choose the category that fits your enquiry and tell us about your business. That helps
+              your message reach the right team and makes our first reply more useful.
             </p>
+          </div>
+        </section>
+        <section className="mkt-section">
+          <div className="mkt-container">
+            <figure className="mkt-photo mkt-photo--wide">
+              <img
+                src="/marketing/photo-salon-arrivals.webp"
+                alt="Customers arriving inside a salon, walking past the front desk towards the treatment area."
+                width={1165}
+                height={1210}
+                loading="lazy"
+              />
+            </figure>
           </div>
         </section>
         <section className="mkt-section">
           <div className="mkt-container">
             <div className="grid gap-12 lg:grid-cols-5 lg:gap-20">
               <div className="lg:col-span-2 flex flex-col gap-6">
-                <h2 className="mkt-section-head">Make the next conversation useful.</h2>
+                <h2 className="mkt-section-head">Before you write</h2>
                 <p className="mkt-lede">
                   We will route the request to the right team, avoid making promises we cannot
                   support, and reply within one business day where the route is monitored.
@@ -244,9 +268,7 @@ function ContactPage() {
 
               <section className="lg:col-span-3">
                 <div className="mb-8">
-                  <h2 className="mkt-section-head">
-                    Choose a route, then give us the operating context.
-                  </h2>
+                  <h2 className="mkt-section-head">Send an enquiry</h2>
                 </div>
                 <form className="space-y-6" onSubmit={submit} noValidate>
                   <div className="sr-only" aria-hidden="true">

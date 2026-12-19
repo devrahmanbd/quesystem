@@ -154,7 +154,7 @@ test("owner can reach Business Settings and discard an unsaved profile edit", as
 }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard/locations");
-  await page.getByRole("link", { name: "Workspace settings" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard\/settings$/);
   const businessName = page.getByLabel("Business name", { exact: true });
   await expect(businessName).not.toHaveValue("");

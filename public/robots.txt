@@ -6,6 +6,10 @@ Disallow: /account
 Disallow: /admin
 Disallow: /staff
 Disallow: /api/
+Disallow: /join
+Disallow: /join-manager
+Disallow: /reset-password
+Disallow: /waitlist/
 
 User-agent: OAI-SearchBot
 Allow: /
@@ -15,6 +19,10 @@ Disallow: /account
 Disallow: /admin
 Disallow: /staff
 Disallow: /api/
+Disallow: /join
+Disallow: /join-manager
+Disallow: /reset-password
+Disallow: /waitlist/
 
 User-agent: Claude-SearchBot
 Allow: /
@@ -24,6 +32,10 @@ Disallow: /account
 Disallow: /admin
 Disallow: /staff
 Disallow: /api/
+Disallow: /join
+Disallow: /join-manager
+Disallow: /reset-password
+Disallow: /waitlist/
 
 User-agent: PerplexityBot
 Allow: /
@@ -33,5 +45,9 @@ Disallow: /account
 Disallow: /admin
 Disallow: /staff
 Disallow: /api/
+Disallow: /join
+Disallow: /join-manager
+Disallow: /reset-password
+Disallow: /waitlist/
 
-Sitemap: /sitemap.xml
+Sitemap: https://que.qubickle.com/sitemap.xml

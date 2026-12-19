@@ -1,16 +1,8 @@
-/* Hallmark · shape: decision-led · genre: modern-minimal · theme: custom (DESIGN.md v2.0.0) · redesign: full · job: sign up · idea: "The workspace decides the day: one decision, the evidence for it, and the day's work in order." · vibe: "calm, precise, operational, crafted"
- * paper: oklch(97.95% 0.0054 275) · accent: oklch(53.44% 0.2367 264.6) · display: Sora · body: Manrope · hero: statement left, Decision Deck demonstration right, focal point in the fold · nav: static wordmark + plain links + one action · footer: designed close, name at full width · imagery: screenshots (2) + one built demonstration from the product's own classes/tokens/copy · signature: the Decision Deck demonstration
- * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · fold: pass · surface: absolute · v2.0.0 · hero-review: fix · 5 findings · 3 resolved (top-aligned statement, nav wordmark, panel tick removed) · 2 kept with reason (headline plainness is the counterweight to the demonstration; momentum chip is 2px below the decision card in the product's own layout) · finish-review: fix · 1 finding · 1 resolved (tenant crop tightened to the services panel, rust chat circle excluded, narrow crop added for ≤768) */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: S, the demonstration is built, not captured, because the populated deck cannot be captured (dev fixture broken, authenticated deck empty); built from the product's own workspace classes, tokens, and governed copy with labelled sample data, and real captures carry the supporting sections */
-/* Hallmark · kept vs the v1 before record: links 14/14, headings 10/28, figures 4/11 · dropped: steps band, roles band, hand-drawn appointment book (brief §1: repetitive sections, a diagram pretending to demonstrate) · reworded "Stop no-shows. Fill every treatment room." to "Know what the day needs." (brief §1: generic promise copy) · full before/after ledger in the v3 handoff */
 /*
- * QUE marketing stylesheet v3. DESIGN.md v2.0.0 is the locked system: the
- * workspace identity (--ws-* tokens, slate-blue ink, one canvas), adopted
- * wholesale. Loaded per rebuilt marketing route through the route head() as
- * a ?url stylesheet, the same pattern __root.tsx uses for styles.css.
- * src/styles.css is untouched; the workspace classes the demonstration uses
- * come from it (loaded globally). The v1 stylesheet (marketing.css) stays
- * loaded on unrebuilt routes until they migrate; this file replaces it.
+ * QUE marketing stylesheet. Qubickle family persona: warm off-white
+ * canvas, ink headlines, pale-green QUE panels, dark navy footer,
+ * lime closing band, plain dark buttons and a hairline nav.
+ * No eyebrow labels, monospaced micro-text or fake product frames.
  */
 
 :root {
@@ -54,15 +46,15 @@
   --mkt-navy: #0a1728;
   --mkt-font-display: "Sora", system-ui, -apple-system, sans-serif;
   --mkt-font-body: "Manrope", system-ui, -apple-system, sans-serif;
-  --mkt-font-data: "JetBrains Mono", ui-monospace, monospace;
+  --mkt-font-data: "Manrope", system-ui, -apple-system, sans-serif;
   --mkt-r-surface: 12px;
   --mkt-r-control: 8px;
   --mkt-container: 1240px;
   --mkt-gutter: 32px;
   --mkt-gap: 24px;
   --mkt-nav-h: 76px;
-  --mkt-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
-  --mkt-section: clamp(2.25rem, 3vw + 1rem, 3.25rem);
+  --mkt-display: clamp(2.5rem, 3.6vw + 1rem, 4rem);
+  --mkt-section: clamp(2rem, 2.2vw + 1rem, 2.75rem);
   --mkt-title: clamp(1.375rem, 1vw + 1rem, 1.625rem);
   --mkt-lead: clamp(1.125rem, 0.35vw + 1rem, 1.25rem);
   --mkt-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -382,11 +374,11 @@ body {
 
 .mkt-footer__col h3 {
   font-family: var(--mkt-font-body);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mkt-lime);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mkt-on-dark);
   margin: 0 0 12px;
   text-wrap: pretty;
 }
@@ -440,7 +432,7 @@ body {
 /* ---------- Sections: separation by space, surface, scale, field ---------- */
 
 .mkt-section {
-  padding-top: 112px;
+  padding-top: 80px;
 }
 
 .mkt-section--gap-narrow {
@@ -448,7 +440,7 @@ body {
 }
 
 .mkt-section--gap-wide {
-  padding-top: 128px;
+  padding-top: 96px;
 }
 
 .mkt-section--gap-xwide {
@@ -456,7 +448,7 @@ body {
 }
 
 .mkt-section--first {
-  padding-top: 64px;
+  padding-top: 56px;
 }
 
 .mkt-section-head {
@@ -493,9 +485,9 @@ body {
 
 .mkt-hero {
   display: grid;
-  grid-template-columns: 5fr 7fr;
-  gap: var(--mkt-gap);
-  align-items: start;
+  grid-template-columns: 5fr 6fr;
+  gap: 56px;
+  align-items: center;
   min-height: 0;
 }
 
@@ -507,7 +499,7 @@ body {
 }
 
 .mkt-hero__title {
-  font-size: clamp(2.75rem, 4.6vw + 0.75rem, 4.5rem);
+  font-size: clamp(2.5rem, 3vw + 0.75rem, 3.5rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -2px;
@@ -721,7 +713,7 @@ body {
   display: grid;
   grid-template-columns: 5fr 7fr;
   gap: var(--mkt-gap);
-  padding: 32px 0;
+  padding: 26px 0;
   border-top: 1px solid var(--mkt-hairline);
 }
 
@@ -1347,11 +1339,7 @@ body {
 /* ---------- Qubickle-family homepage components (2026-12-19) ---------- */
 
 .mkt-eyebrow {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mkt-green-ink);
+  display: none;
 }
 
 .mkt-eyebrow--muted {
@@ -1399,13 +1387,7 @@ body {
 }
 
 .mkt-card::before {
-  counter-increment: mkt-card;
-  content: counter(mkt-card, decimal-leading-zero);
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--mkt-green-ink);
-  margin-bottom: 40px;
+  content: none;
 }
 
 .mkt-card__title {
@@ -1507,7 +1489,7 @@ body {
 }
 
 .mkt-dark-panel .mkt-eyebrow {
-  color: var(--mkt-lime);
+  display: none;
 }
 
 .mkt-page .mkt-dark-panel__statement {
@@ -1741,14 +1723,22 @@ body {
    keeps every column inside the wrapper; desktop unchanged. */
 @media (max-width: 1200px) {
   .mkt-table--plans {
+    /* Fixed layout inside the container: a min-width table leaked its
+       scrollable overflow into document scrollWidth in Chromium
+       (production-launch-qa overflow gate, 266px at 390px). */
     table-layout: fixed;
     width: 100%;
+    font-size: 15px;
+  }
+
+  .mkt-table--plans th,
+  .mkt-table--plans td {
+    overflow-wrap: anywhere;
   }
 
   .mkt-table--plans th,
   .mkt-table--plans td {
     padding: 16px 12px 16px 0;
-    overflow-wrap: anywhere;
   }
 
   .mkt-table--plans .mkt-plans__price {
@@ -1833,3 +1823,71 @@ body {
 .que-resources .que-resources__hero-lede,
 .que-resources .que-resources__hero-caption { color: var(--mkt-muted); }
 .que-resources .que-flagship__secondary-button { color: var(--mkt-ink); border-color: var(--mkt-hairline-strong); }
+
+/* ---------- Round 2: editorial composition variety ---------- */
+/* Pale-green flow panel: three steps inside one surface, divided by
+   hairlines, instead of another ruled two-column list. */
+.mkt-flow{background:var(--mkt-green);border-radius:16px;padding:40px;margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.mkt-flow__step{padding:0 28px}
+.mkt-flow__step:first-child{padding-left:0}
+.mkt-flow__step:last-child{padding-right:0}
+.mkt-flow__step+.mkt-flow__step{border-left:1px solid rgb(53 82 46 / 25%)}
+.mkt-flow__title{font-size:22px;font-weight:700;letter-spacing:-.5px;color:var(--mkt-green-ink);margin-bottom:12px}
+.mkt-flow__body{font-size:16px;line-height:1.6;color:var(--mkt-ink)}
+/* Navy band section: full-bleed dark surface carrying copy + capture. */
+.mkt-navy-band{background:var(--mkt-navy);color:var(--mkt-on-dark);margin-top:80px;padding:72px 0}
+.mkt-navy-band .mkt-section-head{color:var(--mkt-on-dark)}
+.mkt-navy-band .mkt-lede{color:var(--mkt-on-dark-muted)}
+.mkt-navy-band .mkt-caption{color:var(--mkt-on-dark-muted)}
+.mkt-navy-band .mkt-ruled__row{border-top-color:rgb(255 255 255 / 22%)}
+.mkt-navy-band .mkt-ruled__row:last-child{border-bottom-color:rgb(255 255 255 / 22%)}
+.mkt-navy-band .mkt-ruled__body{color:var(--mkt-on-dark-muted)}
+/* Two unequal panels side by side (green + white), reference family. */
+.mkt-duo{display:grid;grid-template-columns:7fr 5fr;gap:24px;margin-top:40px}
+.mkt-duo--flip{grid-template-columns:5fr 7fr}
+.mkt-panel-card{border-radius:16px;padding:36px}
+.mkt-panel-card--green{background:var(--mkt-green)}
+.mkt-panel-card--green .mkt-panel__title{color:var(--mkt-green-ink)}
+.mkt-panel-card--white{background:var(--mkt-surface);border:1px solid var(--mkt-hairline)}
+.mkt-panel-card--navy{background:var(--mkt-navy);color:var(--mkt-on-dark)}
+.mkt-panel-card--navy .mkt-body{color:var(--mkt-on-dark-muted)}
+/* Capture + copy split anchor for inner pages. */
+.mkt-anchor{display:grid;grid-template-columns:6fr 5fr;gap:56px;align-items:center;margin-top:40px}
+.mkt-anchor--flip{grid-template-columns:5fr 6fr}
+.mkt-anchor figure{margin:0;min-width:0}
+/* Photography crop: salon reception, framed to the people and room. */
+.mkt-photo{border-radius:16px;overflow:hidden;line-height:0;aspect-ratio:4/3}
+.mkt-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 42%;display:block}
+.mkt-photo--wide{aspect-ratio:21/9}
+.mkt-photo--wide img{object-position:32% 50%}
+/* Homepage pricing: confident navy panel, no prices (canonical page). */
+.mkt-pricing-panel{background:var(--mkt-navy);color:var(--mkt-on-dark);border-radius:16px;padding:48px;display:grid;grid-template-columns:7fr 5fr;gap:48px;align-items:center}
+.mkt-pricing-panel .mkt-section-head{color:var(--mkt-on-dark)}
+.mkt-pricing-panel .mkt-body{color:var(--mkt-on-dark-muted)}
+.mkt-pricing-panel__points{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.mkt-pricing-panel__points li{padding:16px 0;border-top:1px solid rgb(255 255 255 / 22%);font-size:17px;line-height:1.5}
+.mkt-pricing-panel__points li:last-child{border-bottom:1px solid rgb(255 255 255 / 22%)}
+.mkt-btn--lime{background:var(--mkt-lime);color:var(--mkt-ink)}
+.mkt-btn--lime:hover{background:#c2d843}
+/* Plan table populated state: plan columns read as offers, price first. */
+.mkt-table--plans thead th.mkt-table__plan{background:var(--mkt-green);color:var(--mkt-green-ink);font-size:20px;padding:20px 16px}
+.mkt-table--plans .mkt-plans__price{font-family:var(--mkt-font-display);font-size:28px;font-weight:700;letter-spacing:-.5px}
+.mkt-table--plans tbody td{font-size:16px}
+.mkt-unavailable{background:var(--mkt-green);border-radius:16px;padding:40px;max-width:820px}
+.mkt-unavailable .mkt-lede{color:var(--mkt-ink)}
+/* Legacy public pages brought into the persona at the shared level:
+   warm canvas, ink grotesque headings, no uppercase micro-labels. */
+.que-marketing-page,.que-site-palette{background:var(--mkt-canvas);color:var(--mkt-ink);font-family:var(--mkt-font-body)}
+.que-marketing-page h1,.que-marketing-page h2,.que-site-palette h1,.que-site-palette h2{font-family:var(--mkt-font-display);letter-spacing:-.02em;color:var(--mkt-ink)}
+.mkt-page h1.font-display,.mkt-page h2.font-display{font-family:var(--mkt-font-display);letter-spacing:-.02em}
+@media (max-width:900px){
+ .mkt-flow{grid-template-columns:1fr;padding:28px}
+ .mkt-flow__step{padding:20px 0}
+ .mkt-flow__step:first-child{padding-top:0}
+ .mkt-flow__step:last-child{padding-bottom:0}
+ .mkt-flow__step+.mkt-flow__step{border-left:0;border-top:1px solid rgb(53 82 46 / 25%)}
+ .mkt-duo,.mkt-duo--flip,.mkt-anchor,.mkt-anchor--flip,.mkt-pricing-panel{grid-template-columns:1fr}
+ .mkt-pricing-panel{padding:32px 24px;gap:28px}
+ .mkt-navy-band{padding:52px 0;margin-top:64px}
+ .mkt-photo--wide{aspect-ratio:4/3}
+}

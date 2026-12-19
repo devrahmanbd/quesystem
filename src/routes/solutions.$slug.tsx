@@ -4,24 +4,26 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { keywordsFor } from "@/lib/seo-keywords";
+import { siteStructuredDataScripts } from "@/lib/public-meta";
 import marketingCss from "../styles/marketing-v3.css?url";
 
 const SOLUTIONS_ORIGIN = "https://que.qubickle.com";
 
 const PAGES: Record<string, SolutionPageData & { description: string; breadcrumb: string }> = {
   "clinics-medspas": {
-    title: "Built for the calm, considered clinic",
-    lede: "Deposits, reminders, and a calendar that respects your providers' time. Booking for clinics, medspas, and aesthetic practices.",
-    description: "Booking, deposits, and reminders for clinics, medspas, and aesthetic practices.",
+    title: "Booking software for clinics and medspas",
+    lede: "Online booking and a shared diary for clinics, medspas and aesthetic practices, with email confirmation and reminders.",
+    description:
+      "Booking, confirmations and reminders for clinics, medspas and aesthetic practices.",
     breadcrumb: "Clinics & MedSpas",
     rows: [
       {
-        title: "Deposits before the visit",
-        body: "Require a flat fee or percentage deposit at booking time, collected through Stripe Checkout. The slot is held by a commitment, not a promise.",
+        title: "Prices shown before booking",
+        body: "Customers see the price and duration of each treatment before they book. QUE does not collect deposits in the current release.",
       },
       {
         title: "Reminders that respect consent",
-        body: "SMS and email reminders go out in scheduled waves, with consent respected. The client is reminded before the appointment, not after the chair sits empty.",
+        body: "Customers receive confirmation and reminder emails before the appointment. SMS and WhatsApp messaging are not part of the current release.",
       },
       {
         title: "Buffers between appointments",
@@ -39,7 +41,7 @@ const PAGES: Record<string, SolutionPageData & { description: string; breadcrumb
       },
       {
         q: "Do reminders go out automatically?",
-        a: "Reminders are sent in scheduled waves by SMS and email, with consent respected and every send recorded once.",
+        a: "Confirmation and reminder emails are sent to the customer. Text messaging is not available in the current release.",
       },
       {
         q: "What happens when an appointment is cancelled?",
@@ -52,9 +54,9 @@ const PAGES: Record<string, SolutionPageData & { description: string; breadcrumb
   },
   "studios-salons": {
     title: "For studios that sell time and craft",
-    lede: "One calendar for 1:1 sessions, staff schedules, and the front desk. Deposits hold the slot, and reminders hold the day.",
+    lede: "One diary for sessions, staff schedules and the front desk, with email confirmation and reminders for customers.",
     description:
-      "Booking, deposits, and reminders for salons, fitness studios, and creative spaces.",
+      "Booking, confirmations and reminders for salons, fitness studios and creative spaces.",
     breadcrumb: "Studios & Salons",
     rows: [
       {
@@ -62,8 +64,8 @@ const PAGES: Record<string, SolutionPageData & { description: string; breadcrumb
         body: "The workline shows now, next, and at-risk appointments in one view, with the status of every booking on the day.",
       },
       {
-        title: "Deposits at booking time",
-        body: "Require a flat fee or percentage deposit to secure an appointment slot, collected through Stripe Checkout.",
+        title: "Waitlist for released slots",
+        body: "When a customer cancels, the time is released and can be offered to someone on your waitlist.",
       },
       {
         title: "Pages that read as your brand",
@@ -213,6 +215,13 @@ export const Route = createFileRoute("/solutions/$slug")({
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "QUE" },
         { property: "og:image", content: `${SOLUTIONS_ORIGIN}/og-preview.jpg` },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        {
+          property: "og:image:alt",
+          content: "QUE — appointment booking software for salons, studios and clinics",
+        },
+        { name: "robots", content: "index, follow, noarchive" },
         { property: "og:url", content: url },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: `${loaderData.title} — QUE` },
@@ -235,6 +244,7 @@ export const Route = createFileRoute("/solutions/$slug")({
         typeof window !== "undefined"
           ? []
           : [
+              ...siteStructuredDataScripts(),
               {
                 type: "application/ld+json" as const,
                 children: JSON.stringify({

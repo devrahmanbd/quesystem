@@ -2,16 +2,16 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { listCompetitors } from "@/lib/comparison-data";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink, siteStructuredDataScripts } from "@/lib/public-meta";
 import { Check } from "lucide-react";
 import marketingCss from "../styles/marketing-v3.css?url";
 
 export const Route = createFileRoute("/compare/")({
   head: () => ({
     meta: publicMetaFor("/compare", {
-      title: "Compare Scheduling Software & Alternatives — QUE",
+      title: "QUE compared with Calendly, Acuity and Fresha",
       description:
-        "QUE compared with Calendly, Cal.com, Acuity, and Fresha: what QUE does, and where the fit differs.",
+        "How QUE compares with Calendly, Cal.com, Acuity Scheduling and Fresha for salons, studios and clinics, including where another product fits better.",
       keywords: [
         "calendly alternative",
         "cal com alternative",
@@ -24,6 +24,7 @@ export const Route = createFileRoute("/compare/")({
       ],
     }),
     links: [
+      canonicalLink("/compare"),
       {
         rel: "stylesheet",
         href: marketingCss,
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/compare/")({
       typeof window !== "undefined"
         ? []
         : [
+            ...siteStructuredDataScripts(),
             {
               type: "application/ld+json",
               children: JSON.stringify({
@@ -156,13 +158,13 @@ function CompareIndexPage() {
                     <td>Two requests for the same slot cannot both succeed.</td>
                   </tr>
                   <tr>
-                    <th scope="row">Deposits at booking time</th>
-                    <td>Deposit checkout through Stripe, for the amount you set</td>
+                    <th scope="row">Waitlist for released slots</th>
+                    <td>Released slots can be offered to customers on your waitlist</td>
                     <td>The booking carries a commitment before the appointment.</td>
                   </tr>
                   <tr>
                     <th scope="row">Reminders</th>
-                    <td>Automated reminders by SMS and email, in scheduled waves</td>
+                    <td>Confirmation and reminder emails to customers</td>
                     <td>Clients are reminded before the appointment, with consent respected.</td>
                   </tr>
                   <tr>

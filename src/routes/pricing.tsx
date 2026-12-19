@@ -3,24 +3,50 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown } from "lucide-react";
-import { publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, jsonLdScripts, publicMetaFor, canonicalLink } from "@/lib/public-meta";
+import { buildFaqJsonLd } from "@/lib/public-seo";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { listPlans } from "@/lib/admin.functions";
 
+/** Visible pricing FAQ; same list feeds FAQPage structured data. */
+export const PRICING_FAQS = [
+  {
+    q: "Is there a free trial?",
+    a: "Where a plan includes a trial, the number of trial days is shown in the table above for that plan. If the table shows no trial for a plan, that plan does not include one.",
+  },
+  {
+    q: "Does QUE charge per booking?",
+    a: "No. QUE is priced as a subscription for your business, and we do not take a commission on customers you sourced yourself. Each plan includes a monthly booking limit, shown in the table above.",
+  },
+  {
+    q: "What happens if I need more staff or branches?",
+    a: "Staff accounts, branches, locations and customers are limited by plan, as shown in the table. If you outgrow your plan, contact us and we will confirm the plan that fits before anything changes.",
+  },
+  {
+    q: "How do cancellation and refunds work?",
+    a: "Cancellation stops future billing under the terms that govern your plan. It does not automatically reverse a charge that has already been made. The refund policy explains how refund requests are reviewed.",
+  },
+  {
+    q: "Do you offer refunds?",
+    a: "Refund terms depend on the agreement that governs your plan and on the payment provider. Cancellation stops future billing; it does not automatically reverse a charge. The refund policy explains what to check.",
+  },
+];
+
 export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       ...publicMetaFor("/pricing", {
         keywords: keywordsFor("/pricing"),
-        title: "Transparent Pricing for Growing Booking Businesses — QUE",
+        title: "Pricing — QUE appointment booking software",
         description:
-          "Flat monthly rates with zero percentage take-rates or per-booking penalties. 14-day free trial on all plans.",
+          "Current QUE plans, prices and limits, published from the same plan data used to run the product. No commission on your own customers.",
       }),
     ],
     links: [
+      canonicalLink("/pricing"),
       {
         rel: "stylesheet",
         href: marketingCss,
@@ -28,6 +54,13 @@ export const Route = createFileRoute("/pricing")({
         fetchPriority: "high",
         "data-que-deferred-css": "true",
       },
+    ],
+    scripts: [
+      ...jsonLdScripts([buildFaqJsonLd(PRICING_FAQS.map((f) => ({ question: f.q, answer: f.a })))]),
+      ...breadcrumbScripts([
+        ["Home", "/"],
+        ["Pricing", "/pricing"],
+      ]),
     ],
   }),
   component: PricingPage,
@@ -61,10 +94,19 @@ function CanonicalPlanTable() {
   if (isLoading) return <p className="mkt-lede">Loading current plans…</p>;
   if (isError || !plans || plans.length === 0)
     return (
-      <p className="mkt-lede">
-        Current pricing is temporarily unavailable. Please contact us and we will confirm the
-        current plans — we do not publish stale rates.
-      </p>
+      <div className="mkt-unavailable">
+        <h2 className="mkt-section-head">Current plans</h2>
+        <p className="mkt-lede mt-6">
+          Current pricing is temporarily unavailable here. Please contact us and we will confirm the
+          current plans. We do not publish stale rates, so there is no second price list on this
+          page to fall back on.
+        </p>
+        <p className="mt-6">
+          <Link to="/contact" className="mkt-btn mkt-btn-primary mkt-btn--block-mobile">
+            Ask us for current pricing
+          </Link>
+        </p>
+      </div>
     );
   const quota = (v: number | null) => (v === null ? "Unlimited" : String(v));
   const flag = (v: boolean) => (v ? <Included /> : "Not included");
@@ -144,26 +186,14 @@ function PricingPage() {
       <main id="que-main-content">
         <section className="mkt-section mkt-section--first">
           <div className="mkt-container mkt-statement">
-            <p className="mkt-eyebrow mkt-eyebrow--muted">QUE / Pricing</p>
-            <h1 className="mkt-display">Simple pricing, no surprises</h1>
+            <h1 className="mkt-display">Pricing</h1>
             <p className="mkt-lede">
-              Stop paying per-booking fees or getting penalized for growing. We charge a flat
-              monthly rate for your entire floor.
+              One flat subscription for the business, with no commission on bookings from customers
+              you sourced yourself. The table below is generated from the current plan data, so the
+              names, prices, trial periods and limits shown here are the ones that apply. Choose
+              based on how many bookings, staff accounts, branches and customers you need, and
+              whether you want your own domain or QUE branding removed.
             </p>
-            <ul className="mkt-checks mkt-checks--row">
-              <li>
-                <Check aria-hidden="true" size={16} />
-                No per-booking fees
-              </li>
-              <li>
-                <Check aria-hidden="true" size={16} />
-                Cancel anytime
-              </li>
-              <li>
-                <Check aria-hidden="true" size={16} />
-                14-day free trial
-              </li>
-            </ul>
           </div>
         </section>
 
@@ -175,26 +205,9 @@ function PricingPage() {
 
         <section className="mkt-section mkt-section--gap-wide">
           <div className="mkt-container">
-            <h2 className="mkt-faq-head">Pricing FAQ</h2>
+            <h2 className="mkt-faq-head">Questions about pricing</h2>
             <div className="mkt-faq-list">
-              {[
-                {
-                  q: "How does the 14-day free trial work?",
-                  a: "You get full access to the Floor plan for 14 days. No credit card required to start. If you choose not to upgrade, your account will be paused until you're ready.",
-                },
-                {
-                  q: "Are there any per-booking or hidden fees?",
-                  a: "Absolutely not. QUE charges a flat monthly fee. If you use Stripe for payments, you will pay their standard processing fees directly to them.",
-                },
-                {
-                  q: "Can I cancel my subscription anytime?",
-                  a: "Yes, QUE is a month-to-month service. There are no long-term contracts or cancellation fees.",
-                },
-                {
-                  q: "Do you offer refunds?",
-                  a: "Refund terms depend on the agreement that governs your plan and on the payment provider. Cancellation stops future billing; it does not automatically reverse a charge. The refund policy explains what to check.",
-                },
-              ].map((faq) => (
+              {PRICING_FAQS.map((faq) => (
                 <details key={faq.q} className="mkt-faq">
                   <summary>
                     {faq.q}
@@ -209,7 +222,10 @@ function PricingPage() {
 
         <section className="mkt-close">
           <div className="mkt-container">
-            <h2 className="mkt-close__statement">Start your free trial today</h2>
+            <h2 className="mkt-close__statement">Create your workspace</h2>
+            <p className="mkt-close__lede">
+              Set up your services and staff, then publish your booking page.
+            </p>
             <div className="mkt-close__action">
               <Link
                 to="/auth"

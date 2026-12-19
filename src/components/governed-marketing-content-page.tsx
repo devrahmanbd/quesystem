@@ -23,7 +23,6 @@ type GovernedMarketingContentPageProps = {
 export function GovernedMarketingContentPage({
   page,
   markdown,
-  eyebrow,
   title,
   description,
   guideTitle,
@@ -32,7 +31,7 @@ export function GovernedMarketingContentPage({
   secondaryLink,
   secondaryLabel,
 }: GovernedMarketingContentPageProps) {
-  const qa = useMemo(() => validatePhase5Page(page, markdown), [page, markdown]);
+  useMemo(() => validatePhase5Page(page, markdown), [page, markdown]);
   const html = useMemo(() => renderMarkdown(markdown), [markdown]);
   const headings = useMemo(
     () => extractHeadings(markdown).filter((heading) => heading.depth === 2),
@@ -69,7 +68,6 @@ export function GovernedMarketingContentPage({
       <PublicSiteNav />
       <div className="home-content-page__shell">
         <aside className="home-content-page__toc" aria-label={`${title} page guide`}>
-          <p className="home-content-page__eyebrow">{eyebrow}</p>
           <p className="home-content-page__toc-title">{guideTitle}</p>
           <nav>
             <ol>
@@ -90,26 +88,18 @@ export function GovernedMarketingContentPage({
         </aside>
         <article className="home-content-page__article">
           <header className="home-content-page__header">
-            <p className="home-content-page__eyebrow">{eyebrow}</p>
             <h2 id={`${page}-content-title`}>{title}</h2>
             <p>{description}</p>
-            <div className="home-content-page__status" role="status">
-              <span aria-hidden="true" />
-              <span>{qa.wordCount.toLocaleString()} words of governed product context</span>
-              <span>Evidence-labelled</span>
-            </div>
           </header>
           <figure className="governed-marketing-content-page__hero">
             <img src={evidence.src} alt={evidence.alt} />
             <figcaption>
-              <span aria-hidden="true" /> Illustrative operating surface — not a measured customer
-              outcome.
+              <span aria-hidden="true" /> Illustrative image. It is not a measured customer outcome.
             </figcaption>
           </figure>
           <div className="home-content-page__prose" dangerouslySetInnerHTML={{ __html: html }} />
           <footer className="home-content-page__footer">
             <div>
-              <p className="home-content-page__eyebrow">CHOOSE THE NEXT SIGNAL</p>
               <h3>Move from evaluation to a useful next step.</h3>
             </div>
             <div className="home-content-page__footer-actions">

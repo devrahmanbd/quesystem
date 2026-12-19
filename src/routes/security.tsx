@@ -2,17 +2,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import marketingCss from "../styles/marketing-v3.css?url";
 import securityMarkdown from "../../docs/marketing-content/security.md?raw";
 import { GovernedPhase10TrustPage } from "@/components/governed-phase-10-trust-page";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 
 export const Route = createFileRoute("/security")({
   head: () => ({
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [canonicalLink("/security"), { rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/security", {
       keywords: keywordsFor("/security"),
-      title: "Security Trust Surface — QUE",
+      title: "Security — how QUE protects business data",
       description:
-        "QUE’s security boundaries: disclosure route, tenant isolation, credential handling, self-hosting duties, incident process.",
+        "How QUE handles tenant isolation, credentials and security disclosures, and how to report a security concern to the team.",
     }),
   }),
   component: SecurityPage,

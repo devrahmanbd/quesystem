@@ -14,18 +14,22 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import marketingCss from "../styles/marketing-v3.css?url";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
+import { publicMetaFor, canonicalLink, breadcrumbScripts } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 
 export const Route = createFileRoute("/developers")({
   head: () => ({
-    meta: [
-      { title: "Developers — Que" },
-      {
-        name: "description",
-        content:
-          "Current QUE developer-surface status: API v1 is retired, no SDK is published, and outbound webhook delivery is not enabled in beta.",
-      },
-    ],
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    meta: publicMetaFor("/developers", {
+      keywords: keywordsFor("/developers"),
+      title: "Developers — QUE developer-surface status",
+      description:
+        "Current QUE developer-surface status: API v1 is retired, no SDK is published, and outbound webhook delivery is not enabled in beta.",
+    }),
+    links: [canonicalLink("/developers"), { rel: "stylesheet", href: marketingCss }],
+    scripts: breadcrumbScripts([
+      ["Home", "/"],
+      ["Developers", "/developers"],
+    ]),
   }),
   component: DevelopersPage,
 });

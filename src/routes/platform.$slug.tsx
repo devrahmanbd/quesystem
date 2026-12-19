@@ -4,6 +4,7 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { keywordsFor } from "@/lib/seo-keywords";
+import { siteStructuredDataScripts } from "@/lib/public-meta";
 import marketingCss from "../styles/marketing-v3.css?url";
 
 const PLATFORM_ORIGIN = "https://que.qubickle.com";
@@ -45,98 +46,99 @@ const PAGES: Record<string, SolutionPageData & { description: string }> = {
         a: "The cancellation is recorded once and the slot is released, so it returns to the book and can be booked again.",
       },
     ],
-    closeHead: "Try QUE on your own floor",
+    closeHead: "Create your workspace",
     closeLabel: "Create your workspace",
     closeTo: "/auth",
   },
   payments: {
-    title: "Deposits and payments through Stripe",
-    lede: "Deposits at booking time, collected through Stripe Checkout. Invoices with payment links, sent from the dashboard.",
-    description: "Stripe deposits, checkout, and invoicing for appointment businesses.",
+    title: "Prices and payment in the current release",
+    lede: "Customers see the price of each service when they book. QUE does not collect online payments or deposits in the current release.",
+    description:
+      "How service prices work in QUE, and what payment capability is not available yet.",
     rows: [
       {
-        title: "Deposits at booking time",
-        body: "Require a flat fee or percentage deposit to secure an appointment slot. The deposit is collected through Stripe Checkout when the booking is made.",
+        title: "Prices customers can see",
+        body: "Each service carries the price you set, shown on your booking page before the customer chooses a time.",
       },
       {
-        title: "Secure card capture",
-        body: "Card details are captured through Stripe Checkout when the deposit is paid. QUE never sees or stores the card itself.",
+        title: "No card payment at booking",
+        body: "Bookings are made without card payment today. QUE does not collect or store card details for appointments in the current release.",
       },
       {
-        title: "Invoicing from the dashboard",
-        body: "Send professional invoices with payment links directly from the dashboard, for the work that happens off the booking page.",
+        title: "Payment stays with your business",
+        body: "You take payment the way you do today, in person or through your existing arrangements, while QUE manages the appointment itself.",
       },
       {
-        title: "Refunds, recorded",
-        body: "When Stripe reports a refund, QUE records it against the booking. The record and the money stay in step.",
+        title: "No commission on your bookings",
+        body: "QUE is a flat subscription. We do not take a percentage of bookings from customers you sourced yourself.",
       },
     ],
     faqs: [
       {
-        q: "How are deposits collected?",
-        a: "Through Stripe Checkout, at booking time. You set a flat fee or a percentage per service.",
+        q: "Can customers pay a deposit when they book?",
+        a: "Not in the current release. Online payments and deposits are deferred, and we will update this page when that changes.",
       },
       {
         q: "Are there per-booking fees?",
-        a: "No. QUE charges a flat monthly rate. If you use Stripe for payments, you pay their standard processing fees directly to them.",
+        a: "No. QUE is priced as a subscription for your business. Current plans and limits are on the pricing page.",
       },
       {
-        q: "What happens to a deposit on cancellation?",
-        a: "Refunds are recorded when Stripe reports them.",
+        q: "What happens when a customer cancels?",
+        a: "The booking is cancelled and its time is released, so another customer can book it or it can be offered to your waitlist.",
       },
     ],
-    closeHead: "Try QUE on your own floor",
+    closeHead: "Create your workspace",
     closeLabel: "Create your workspace",
     closeTo: "/auth",
   },
   analytics: {
-    title: "Reporting for the whole floor",
-    lede: "The workline for the day, and reports for the month. Advanced analytics on the Multi-Location plan, with financial data private to owners.",
-    description: "Workline visibility, revenue reports, and analytics for appointment businesses.",
+    title: "Booking reports for owners",
+    lede: "Owners can review booking activity across the business. QUE reports booking counts, not invented revenue figures.",
+    description: "Booking activity reporting for appointment businesses.",
     rows: [
       {
-        title: "The day, at a glance",
-        body: "The workline shows now, next, and at-risk appointments in one view, with the status of every booking on the day.",
+        title: "Today in the workspace",
+        body: "The workspace shows confirmed bookings, requests waiting for a decision, and changes that need attention.",
       },
       {
-        title: "Revenue reports",
-        body: "Owners see revenue reports and staff schedule controls, with financial data private to owners under role-based access.",
+        title: "Booking counts",
+        body: "Reports are based on bookings recorded in QUE. Because QUE does not process payments in the current release, it does not present booking value as collected revenue.",
       },
       {
-        title: "Advanced analytics",
-        body: "Advanced analytics on the Multi-Location plan, covering the whole business across every storefront on the account.",
+        title: "Across branches",
+        body: "Businesses with more than one branch can review booking activity for the whole business, subject to plan limits.",
       },
       {
-        title: "Staff schedules, controlled",
-        body: "Owners control staff schedules and availability, with personal calendar views and blocked personal time for staff.",
+        title: "Staff schedules",
+        body: "Owners and managers control staff schedules and availability, and connected calendar busy time blocks booking.",
       },
     ],
     faqs: [
       {
         q: "What reports does QUE include?",
-        a: "Revenue reports and staff schedule controls for owners, and advanced analytics on the Multi-Location plan.",
+        a: "Booking activity reporting for owners, based on appointments recorded in QUE.",
       },
       {
-        q: "Can owners restrict financial data?",
-        a: "Yes. Role-based access keeps financial data private to owners, while staff and reception see only what their role allows.",
+        q: "Who can see business reporting?",
+        a: "Reporting is for owners. Staff and reception see the bookings and customer information their role allows.",
       },
       {
-        q: "Which plan includes advanced analytics?",
-        a: "Multi-Location, at $199 per month, with multi-storefront support, API access, and priority support.",
+        q: "Where are plan limits published?",
+        a: "On the pricing page, which is generated from the current plan data.",
       },
     ],
-    closeHead: "Try QUE on your own floor",
+    closeHead: "Create your workspace",
     closeLabel: "Create your workspace",
     closeTo: "/auth",
   },
   integrations: {
-    title: "Connect the tools you already use",
-    lede: "Stripe, Google Calendar, Outlook, Zoom, and Google Meet. Calendar sync, payments, and video meetings from one floor.",
-    description: "QUE integrations: Stripe, Google Calendar, Outlook, Zoom, and Google Meet.",
+    title: "Calendar connections",
+    lede: "Connect Google Calendar or Outlook so existing commitments block availability in QUE.",
+    description: "QUE calendar connections: Google Calendar and Outlook.",
     rows: [
       {
-        title: "Stripe",
-        body: "Deposits and payments through Stripe Checkout, with invoices and payment links from the dashboard.",
+        title: "Email confirmation and reminders",
+        body: "Customers receive confirmation and reminder emails. SMS and WhatsApp messaging are not part of the current release.",
       },
       {
         title: "Google Calendar",
@@ -147,12 +149,12 @@ const PAGES: Record<string, SolutionPageData & { description: string }> = {
         body: "Calendar sync with Outlook. Busy time blocks availability across all staff.",
       },
       {
-        title: "Zoom",
-        body: "Video meetings for remote appointments, attached to the booking once Zoom is connected.",
+        title: "Payments are not connected yet",
+        body: "Online payments and deposits are deferred in the current release, so there is no payment provider to connect today.",
       },
       {
-        title: "Google Meet",
-        body: "Video meetings for remote appointments, attached to the booking once Google Meet is connected.",
+        title: "Video meetings",
+        body: "QUE does not create Zoom, Google Meet or Teams links for appointments in the current release.",
       },
     ],
     faqs: [
@@ -161,15 +163,15 @@ const PAGES: Record<string, SolutionPageData & { description: string }> = {
         a: "Google Calendar and Outlook. Busy time on a connected calendar blocks availability across all staff.",
       },
       {
-        q: "How do video meetings work?",
-        a: "Zoom and Google Meet meetings attach to the booking once connected, so remote appointments carry their meeting link with them.",
+        q: "Does QUE create video meeting links?",
+        a: "No. If an appointment is remote, share your meeting link with the customer through your usual channel.",
       },
       {
-        q: "Can I connect Stripe?",
-        a: "Yes. Stripe connects for deposits and payments through Checkout, with invoicing from the dashboard.",
+        q: "Can I connect a payment provider?",
+        a: "Not in the current release. Payment processing is deferred while we finish the core booking product.",
       },
     ],
-    closeHead: "Try QUE on your own floor",
+    closeHead: "Create your workspace",
     closeLabel: "Create your workspace",
     closeTo: "/auth",
   },
@@ -212,6 +214,13 @@ export const Route = createFileRoute("/platform/$slug")({
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "QUE" },
         { property: "og:image", content: `${PLATFORM_ORIGIN}/og-preview.jpg` },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        {
+          property: "og:image:alt",
+          content: "QUE — appointment booking software for salons, studios and clinics",
+        },
+        { name: "robots", content: "index, follow, noarchive" },
         { property: "og:url", content: url },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: `${loaderData.title} — QUE` },
@@ -232,6 +241,7 @@ export const Route = createFileRoute("/platform/$slug")({
         typeof window !== "undefined"
           ? []
           : [
+              ...siteStructuredDataScripts(),
               {
                 type: "application/ld+json" as const,
                 children: JSON.stringify({

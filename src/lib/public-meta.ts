@@ -12,7 +12,15 @@
  * (`src/routes/_authenticated.tsx`).
  */
 
-import { metadataForRoute, resolveCanonicalBase, type PublicMetaOutput } from "@/lib/public-seo";
+import {
+  BRAND_DESCRIPTION,
+  buildBreadcrumbJsonLd,
+  buildOrganizationJsonLd,
+  buildSoftwareApplicationJsonLd,
+  metadataForRoute,
+  resolveCanonicalBase,
+  type PublicMetaOutput,
+} from "@/lib/public-seo";
 
 export interface PublicMetaOverrides {
   title?: string;
@@ -22,6 +30,20 @@ export interface PublicMetaOverrides {
    *  with ", ". Pages that do not declare keywords render none — see the
    *  site-wide keyword map in `src/lib/seo-keywords.ts`. */
   keywords?: string[];
+}
+
+/** Canonical link entry for a route head() links array. This must be
+ *  a real <link rel="canonical">: putting rel/href in the meta array
+ *  renders <meta rel="canonical">, which search engines ignore. */
+export function canonicalLink(path: string): { rel: string; href: string } {
+  let base = "https://que.qubickle.com";
+  try {
+    base = resolveCanonicalBase().url;
+  } catch {
+    // Production origin fallback, matching publicMetaFor.
+  }
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  return { rel: "canonical", href: `${base.replace(/\/$/, "")}${clean}` };
 }
 
 export interface PublicMetaHeadMeta {
@@ -45,9 +67,10 @@ export function publicMetaFor(
   try {
     base = resolveCanonicalBase().url;
   } catch {
-    // No canonical base available (local run without env): render the
-    // rest of the block without a canonical link.
-    base = "";
+    // No env/request base (local run): canonicals and OG URLs still
+    // point at the production origin rather than rendering relative
+    // URLs that search engines and social scrapers cannot use.
+    base = "https://que.qubickle.com";
   }
   const meta: PublicMetaOutput = metadataForRoute(
     {
@@ -69,10 +92,59 @@ export function publicMetaFor(
     { property: "og:type", content: meta.ogType },
     { property: "og:site_name", content: meta.ogSiteName },
     { property: "og:image", content: meta.ogImage },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    {
+      property: "og:image:alt",
+      content: "QUE — appointment booking software for salons, studios and clinics",
+    },
     { property: "og:url", content: meta.canonical },
-    ...(meta.canonical ? [{ rel: "canonical", href: meta.canonical }] : []),
     { name: "twitter:card", content: meta.twitterCard },
+    { name: "twitter:title", content: meta.ogTitle },
+    { name: "twitter:description", content: meta.ogDescription },
     { name: "twitter:image", content: meta.twitterImage },
+    {
+      name: "twitter:image:alt",
+      content: "QUE — appointment booking software for salons, studios and clinics",
+    },
   ];
   return out;
+}
+
+/** BreadcrumbList JSON-LD script entry for a nested public page.
+ *  SSR only: the client head re-run would otherwise append a second
+ *  copy on navigation. Items are [name, path] pairs from Home. */
+export function breadcrumbScripts(
+  items: Array<[string, string]>,
+): Array<{ type: string; children: string }> {
+  if (typeof window !== "undefined") return [];
+  const data = buildBreadcrumbJsonLd(
+    items.map(([name, path]) => ({ name, path })),
+    { baseUrl: "https://que.qubickle.com" },
+  );
+  return [
+    ...siteStructuredDataScripts(),
+    { type: "application/ld+json", children: JSON.stringify(data) },
+  ];
+}
+
+/** Site-wide Organization + SoftwareApplication JSON-LD, SSR only.
+ *  TanStack child-route head scripts replace the root head scripts, so
+ *  every public route that declares its own scripts must carry these
+ *  explicitly or they silently never render. */
+export function siteStructuredDataScripts(): Array<{ type: string; children: string }> {
+  if (typeof window !== "undefined") return [];
+  const ctx = { baseUrl: "https://que.qubickle.com", tagline: BRAND_DESCRIPTION };
+  return jsonLdScripts([buildOrganizationJsonLd(ctx), buildSoftwareApplicationJsonLd(ctx)]);
+}
+
+/** One JSON-LD script entry, SSR only (see breadcrumbScripts). */
+export function jsonLdScripts(
+  blocks: Array<Record<string, unknown>>,
+): Array<{ type: string; children: string }> {
+  if (typeof window !== "undefined") return [];
+  return blocks.map((data) => ({
+    type: "application/ld+json",
+    children: JSON.stringify(data),
+  }));
 }

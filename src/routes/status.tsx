@@ -3,45 +3,20 @@ import marketingCss from "../styles/marketing-v3.css?url";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { keywordsFor } from "@/lib/seo-keywords";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { runHealthCheck } from "@/lib/health-check";
-
-const STATUS_ORIGIN = "https://que.qubickle.com";
 
 export const Route = createFileRoute("/status")({
   loader: async () => runHealthCheck(),
-  head: () => {
-    const keywords = keywordsFor("/status").join(", ");
-    const url = `${STATUS_ORIGIN}/status`;
-    return {
-      meta: [
-        { title: "QUE Platform Status" },
-        {
-          name: "description",
-          content:
-            "Current status of the QUE platform, checked live against the database on every load.",
-        },
-        ...(keywords ? [{ name: "keywords", content: keywords }] : []),
-        { property: "og:title", content: "System status — QUE" },
-        {
-          property: "og:description",
-          content: "Current platform status, checked live against the database.",
-        },
-        { property: "og:type", content: "website" },
-        { property: "og:site_name", content: "QUE" },
-        { property: "og:url", content: url },
-        { name: "twitter:card", content: "summary" },
-        { name: "twitter:title", content: "QUE Platform Status" },
-        {
-          name: "twitter:description",
-          content: "Current platform status, checked live against the database.",
-        },
-      ],
-      links: [
-        { rel: "stylesheet", href: marketingCss },
-        { rel: "canonical", href: url },
-      ],
-    };
-  },
+  head: () => ({
+    meta: publicMetaFor("/status", {
+      keywords: keywordsFor("/status"),
+      title: "System status — QUE",
+      description:
+        "Current status of the QUE platform, checked live against the database on every load.",
+    }),
+    links: [canonicalLink("/status"), { rel: "stylesheet", href: marketingCss }],
+  }),
   component: StatusPage,
 });
 
@@ -55,8 +30,8 @@ function StatusPage() {
         <div
           className={
             isOk
-              ? "inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400"
-              : "inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400"
+              ? "inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400"
+              : "inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-sm font-semibold text-amber-700 dark:text-amber-400"
           }
         >
           <span className="relative flex h-2.5 w-2.5">

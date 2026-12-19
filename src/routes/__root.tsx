@@ -23,6 +23,7 @@ import { CookieConsent } from "@/components/cookie-consent";
 // structured data is generated from the brand source of truth, never
 // hand-typed JSON.
 import {
+  BRAND_DESCRIPTION,
   buildOrganizationJsonLd,
   buildSoftwareApplicationJsonLd,
   computePreloadLinks,
@@ -91,11 +92,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     if (ssr && canonicalBase) {
       scripts.push({
         type: "application/ld+json",
-        children: JSON.stringify(buildOrganizationJsonLd({ baseUrl: canonicalBase })),
+        children: JSON.stringify(
+          buildOrganizationJsonLd({ baseUrl: canonicalBase, tagline: BRAND_DESCRIPTION }),
+        ),
       });
       scripts.push({
         type: "application/ld+json",
-        children: JSON.stringify(buildSoftwareApplicationJsonLd({ baseUrl: canonicalBase })),
+        children: JSON.stringify(
+          buildSoftwareApplicationJsonLd({ baseUrl: canonicalBase, tagline: BRAND_DESCRIPTION }),
+        ),
       });
     }
     if (gtmId) {
@@ -107,23 +112,33 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "Que — Editorial booking for modern brands" },
+        { name: "theme-color", content: "#f7f5ef" },
+        { title: "QUE — Appointment booking and management software" },
         {
           name: "description",
           content:
-            "Que is a multi-tenant booking platform with an editorial public profile for every business.",
+            "QUE lets customers book appointments online and gives salons, studios and clinics one workspace to manage services, staff availability and bookings.",
         },
-        { property: "og:title", content: "Que — Editorial booking for modern brands" },
+        {
+          property: "og:title",
+          content: "QUE — Appointment booking and management software",
+        },
         {
           property: "og:description",
           content:
-            "Spin up a beautiful, editorial public profile and start taking bookings in minutes.",
+            "QUE lets customers book appointments online and gives salons, studios and clinics one workspace to manage services, staff availability and bookings.",
         },
         { property: "og:type", content: "website" },
-        { property: "og:site_name", content: "Que" },
-        { property: "og:image", content: "/og-preview.jpg" },
+        { property: "og:site_name", content: "QUE" },
+        { property: "og:image", content: "https://que.qubickle.com/og-preview.jpg" },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        {
+          property: "og:image:alt",
+          content: "QUE — appointment booking software for salons, studios and clinics",
+        },
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:image", content: "/og-preview.jpg" },
+        { name: "twitter:image", content: "https://que.qubickle.com/og-preview.jpg" },
       ],
       links: [
         {

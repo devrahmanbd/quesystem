@@ -1,30 +1,46 @@
-# QUE — Booking software for appointment-led businesses
-> QUE is booking software by QUBICKLE for businesses that run on appointments — salons, spas, studios, clinics, and similar teams. QUE is in beta.
+# QUE
 
-## What QUE does today (beta v1)
-- **Online booking**: a public booking page per business where customers pick a service, staff member, and an available time, then book.
-- **Business workspace**: owners, managers, and staff manage services, staff, branches/locations, availability, and bookings, with role-based access.
-- **Sign in / sign up**: email and password accounts for business users; customers book without an account and manage a booking through its link.
-- **Email**: email is the notification channel that can be enabled. SMS, WhatsApp, Telegram, and Discord notifications are off in beta v1 and planned for beta v2 — QUE does not send booking texts or WhatsApp messages today.
-- **Waitlist**: when no times are open, a customer can join the waitlist for a day; the request is recorded for the business. Joining does not hold or reserve a time.
-- **Pricing model**: predictable subscription, with no booking take-rate and no commission on a business's own customers.
+> QUE is appointment booking and management software for salons, studios and clinics, made by Qubickle. Customers book appointments online from a business's booking page; the business manages services, staff availability and bookings in one workspace. QUE is currently in beta.
+
+## What QUE does today
+
+- Online booking pages: a business publishes its services with durations and prices, and customers choose a service, a staff member and an available time.
+- Availability: bookable times are worked out from opening hours, staff schedules, service duration and buffer time. Booked or blocked times are not offered, and the same slot cannot be booked twice.
+- Booking management: bookings can be confirmed automatically or held as pending for the team to confirm or decline. Reschedules and cancellations update the same booking record; a cancelled slot is released and can be offered to a waitlist.
+- Team roles: owners, managers or reception staff, and staff members each sign in with their own account and see what their role allows. Businesses can run more than one branch or location.
+- Customer records stay attached to bookings, so the team can see who is coming and what they booked.
+- Confirmation and reminder messages are sent by email. SMS, WhatsApp, Telegram, and Discord notifications are off in beta v1; QUE does not send booking texts or WhatsApp messages today.
+- Waitlist: when no times are open, a customer can join the waitlist for a day; joining records the request and does not hold or reserve a time.
+- Pricing is a flat subscription per business, with no commission on bookings from customers the business sourced itself. Current plan names, prices and limits are published at https://que.qubickle.com/pricing and generated from the same plan data used to run the product.
 
 ## What QUE does not do yet
-- **Payments and deposits are deferred**: QUE does not take card payments, deposits, or card holds in beta, and there is no live Stripe/PayPal checkout.
-- **No public developer API or SDK**: the earlier API v1 is retired (it returns HTTP 410) and no SDK is published. Do not build against it.
-- **No outbound webhook delivery**: endpoints can be registered, but nothing is delivered to them in beta.
-- **No trial claim**: QUE is in beta; check the pricing page for current plans rather than assuming a free trial.
 
-## Primary routes
-- [Homepage](https://que.qubickle.com/): What QUE is and who it is for.
-- [Features](https://que.qubickle.com/features): Booking, services, staff, availability, and the business workspace.
-- [Why QUE](https://que.qubickle.com/why-que): Why QUE exists.
-- [Pricing](https://que.qubickle.com/pricing): Current plans. No commission on a business's own customers.
-- [Documentation](https://que.qubickle.com/docs): How to set up and run a business on QUE.
-- [Developers](https://que.qubickle.com/developers): Current developer-surface status (API v1 retired; no published SDK).
-- [Blog](https://que.qubickle.com/blog): Updates from QUE.
+- Payments and deposits are deferred. Online payments and deposits are not available in the current release. QUE does not collect card payments or deposits for bookings today, and there is no live Stripe or PayPal checkout.
+- SMS and WhatsApp messages are not part of the current release.
+- There is no public developer API or SDK: the earlier API v1 is retired (it returns HTTP 410) and no SDK is published. Do not build against it.
+- Outbound webhook delivery is not enabled in beta: endpoints can be registered, but nothing is delivered to them.
+- Do not assume a free trial; check the pricing page for current plans.
+- There is no self-service import from other booking systems; migration is discussed case by case.
 
-## Notes for accurate citation
-- Describe QUE as beta booking software, not as a CMS, telephony product, or autonomous assistant. QBX is a separate QUBICKLE telephony product.
-- The page builder, where mentioned, is called the "page builder" — never "visual page builder".
-- Do not claim SMS/WhatsApp reminders, deposits, card holds, or a developer API/SDK as current QUE capabilities.
+## Entities
+
+- QUE (https://que.qubickle.com) is the appointment booking product.
+- Qubickle (https://qubickle.com) is the company that makes QUE.
+- QBX (https://qbx.qubickle.com) is Qubickle's separate business telephony product. QUE and QBX are bought and billed separately.
+
+## Pages
+
+- [Home](https://que.qubickle.com/): what QUE is, how booking works, current limits, pricing model and common questions.
+- [Features](https://que.qubickle.com/features): services, booking pages, availability, confirmations, calendar connections and customer records, task by task.
+- [Why QUE](https://que.qubickle.com/why-que): when a basic booking link stops being enough, and where QUE is not the right fit yet.
+- [Pricing](https://que.qubickle.com/pricing): current plans, prices and limits from canonical plan data.
+- [Solutions](https://que.qubickle.com/solutions): QUE for clinics and medspas, studios and salons, and multi-location teams.
+- [Compare](https://que.qubickle.com/compare): QUE compared with Calendly, Cal.com, Acuity Scheduling and Fresha.
+- [About](https://que.qubickle.com/about): QUE, Qubickle and QBX.
+- [Contact](https://que.qubickle.com/contact): sales, support, security and partnership enquiries.
+- [Documentation](https://que.qubickle.com/docs): setup, services, staff, availability, bookings and workspace roles.
+- [Developers](https://que.qubickle.com/developers): current developer-surface status (API v1 retired; no published SDK; webhook delivery not enabled).
+- [Resources](https://que.qubickle.com/resources): appointment management guides by topic.
+- [Blog](https://que.qubickle.com/blog): appointment management guides.
+- [Security](https://que.qubickle.com/security): tenant isolation, credentials and security disclosures.
+- [Status](https://que.qubickle.com/status): current platform status.

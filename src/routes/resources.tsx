@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import marketingCss from "../styles/marketing-v3.css?url";
 import { QueResourcesLibrary } from "@/components/que-resources-library";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink, siteStructuredDataScripts } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import { FAQS, RESOURCE_GUIDES } from "@/components/que-resources-data";
 
@@ -11,19 +11,19 @@ const SSR_ONLY = typeof window !== "undefined";
 
 export const Route = createFileRoute("/resources")({
   head: () => ({
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [canonicalLink("/resources"), { rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/resources", {
       keywords: keywordsFor("/resources"),
-      ogImage: "https://que.qubickle.com/marketing/que-product-resources.png",
-      title: "Resources — guides for booking-led teams · QUE",
+      title: "Resources — appointment management guides · QUE",
       description:
-        "Governed guides and playbooks for appointment management: productivity systems, studios and salons, clinics and med spas, and multi-location teams.",
+        "Guides and playbooks on appointment management for salons, studios, clinics and multi-location teams, from QUE by Qubickle.",
     }),
     // publicMetaFor already emits the absolute canonical for /resources;
     // adding another here would duplicate the link tag in the head.
     scripts: SSR_ONLY
       ? []
       : [
+          ...siteStructuredDataScripts(),
           {
             type: "application/ld+json" as const,
             children: JSON.stringify({
@@ -32,10 +32,10 @@ export const Route = createFileRoute("/resources")({
               name: "QUE Resources Library",
               url: "https://que.qubickle.com/resources",
               description:
-                "Curated guides, playbooks and checklists for booking-led operations, published by QUE — a product of QUBICKLE.",
+                "Guides and playbooks on appointment management for salons, studios, clinics and multi-location teams, published by QUE, a product of Qubickle.",
               publisher: {
                 "@type": "Organization",
-                name: "QUBICKLE",
+                name: "Qubickle",
                 url: "https://que.qubickle.com/",
               },
               mainEntity: {

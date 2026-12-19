@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
 
@@ -10,7 +10,7 @@ const SOLUTIONS = [
   {
     slug: "clinics-medspas",
     title: "Clinics and medspas",
-    body: "Booking, deposits, and reminders for clinics, medspas, and aesthetic practices.",
+    body: "Booking, confirmations and reminders for clinics, medspas and aesthetic practices.",
   },
   {
     slug: "studios-salons",
@@ -33,11 +33,12 @@ export const Route = createFileRoute("/solutions/")({
   head: () => ({
     meta: publicMetaFor("/solutions", {
       keywords: keywordsFor("/solutions"),
-      title: "Industry Solutions — Booking for Clinics & Studios — QUE",
+      title: "Booking software for salons, clinics and studios · QUE",
       description:
-        "Booking for clinics, studios, salons, and multi-location teams: deposits, reminders, and one calendar for the floor.",
+        "QUE appointment booking for clinics and medspas, studios and salons, and multi-location teams, with services, staff availability and one shared diary.",
     }),
     links: [
+      canonicalLink("/solutions"),
       {
         rel: "stylesheet",
         href: marketingCss,
@@ -59,8 +60,8 @@ function SolutionsIndexPage() {
           <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Booking for the way you work</h1>
             <p className="mkt-lede">
-              One calendar, deposits, and reminders, shaped around clinics, studios, salons, and
-              teams with more than one location.
+              One shared diary and email reminders, shaped around clinics, studios, salons and teams
+              with more than one location.
             </p>
           </div>
         </section>

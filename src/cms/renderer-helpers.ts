@@ -15,6 +15,7 @@ const ALLOWED_LINK_SCHEMES = new Set(["http", "https", "mailto", "tel", "sms"]);
 const ALLOWED_IMAGE_SCHEMES = new Set(["http", "https"]);
 
 function schemeOf(url: string): string | null {
+  // eslint-disable-next-line no-control-regex -- stripping C0 controls is the sanitizer itself
   const compact = url.replace(/[\u0000-\u0020\u007f]/g, "");
   const match = compact.match(/^([a-z][a-z0-9+.-]*):/i);
   return match ? match[1].toLowerCase() : null;

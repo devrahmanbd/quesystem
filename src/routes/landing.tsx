@@ -1,9 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Route as IndexRoute } from "./index";
+import { Route as IndexRoute, MarketingHome } from "./index";
 
-const LandingIndex = IndexRoute.options.component;
 const landingLoader = IndexRoute.options.loader || (() => null);
-const landingHead = IndexRoute.options.head || (() => ({}));
+const indexHead = (IndexRoute.options.head || (() => ({}))) as (ctx: unknown) => {
+  meta?: Array<Record<string, string>>;
+  [key: string]: unknown;
+};
+/** Alias head: identical to the homepage (canonical already points at
+ *  "/") except robots is noindex, so /landing never competes with the
+ *  canonical homepage in search results. It is also excluded from the
+ *  sitemap. */
+const landingHead = ((ctx: unknown) => {
+  const head = indexHead(ctx);
+  return {
+    ...head,
+    meta: (head.meta ?? []).map((entry) =>
+      entry.name === "robots" ? { ...entry, content: "noindex, follow" } : entry,
+    ),
+  };
+}) as typeof IndexRoute.options.head;
 
 /**
  * Preview alias for the flagship landing page.
@@ -18,6 +33,11 @@ const landingHead = IndexRoute.options.head || (() => ({}));
  */
 export const Route = createFileRoute("/landing")({
   loader: landingLoader,
-  head: landingHead,
-  component: () => <LandingIndex />,
+  // The alias head is the homepage head with robots swapped; its
+  // context type is the "/" route's, hence the cast.
+  head: landingHead as never,
+  component: function LandingPage() {
+    const data = Route.useLoaderData() as { host?: string } | null;
+    return <MarketingHome loaderHost={data?.host} />;
+  },
 });

@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 /**
  * Public home QA. This file originally asserted the flagship design
  * (que-flagship chapters/moments, "Run the work" hero). The shipped
- * home is the mkt marketing design — H1 "Know what the day needs.",
+ * home is the mkt marketing design — H1 "Appointment booking software for salons, studios and clinics",
  * .mkt-nav with flat Features/Pricing/About/Contact links (no Products
  * dropdown, no Docs menu item), hero CTAs "Create your workspace"
  * (/auth?mode=signup) and "Contact us" (/contact) — and the assertions
@@ -27,7 +27,9 @@ for (const viewport of BREAKPOINTS) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator("main#que-main-content")).toBeVisible();
-    await expect(page.locator("h1")).toContainText("Know what the day needs.");
+    await expect(page.locator("h1")).toContainText(
+      "Appointment booking software for salons, studios and clinics",
+    );
     await expect(page.locator(".mkt-nav")).toBeVisible();
     await expect(page.getByRole("link", { name: "Create your workspace" }).first()).toBeVisible();
     await page.waitForTimeout(250);

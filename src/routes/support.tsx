@@ -1,4 +1,4 @@
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import marketingCss from "../styles/marketing-v3.css?url";
 import { keywordsFor } from "@/lib/seo-keywords";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -8,10 +8,10 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 export const Route = createFileRoute("/support")({
   // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [canonicalLink("/support"), { rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/support", {
       keywords: keywordsFor("/support"),
-      title: "Support — QUE",
+      title: "Support — get help with QUE",
       description:
         "Get help with QUE in beta: documentation, the contact form, and platform status.",
     }),
@@ -80,7 +80,7 @@ function SupportPage() {
       <main id="que-main-content">
         <section className="border-b border-hairline">
           <div className="mx-auto max-w-4xl px-6 pt-24 pb-16 lg:px-8">
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink-muted">Support</p>
+            <p className="text-sm font-medium text-ink-muted">Support</p>
             <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink">
               Help with QUE, honestly scoped.
             </h1>

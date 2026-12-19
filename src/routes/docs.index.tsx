@@ -4,6 +4,7 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { DOC_GROUPS, DOC_PAGES } from "@/lib/que-docs-content";
 import { keywordsFor } from "@/lib/seo-keywords";
+import { publicMetaFor, canonicalLink, breadcrumbScripts } from "@/lib/public-meta";
 
 const DOCS_ORIGIN = "https://que.qubickle.com";
 
@@ -18,24 +19,19 @@ const DOCS_ORIGIN = "https://que.qubickle.com";
  * counts cannot drift.
  */
 export const Route = createFileRoute("/docs/")({
-  head: () => {
-    const keywords = keywordsFor("/docs").join(", ");
-    return {
-      meta: [
-        { title: "QUE Documentation — Setup and guides" },
-        {
-          name: "description",
-          content:
-            "Set up a QUE business in beta: services, staff, availability, bookings, waitlist, and workspace roles.",
-        },
-        ...(keywords ? [{ name: "keywords", content: keywords }] : []),
-      ],
-      links: [
-        { rel: "stylesheet", href: marketingCss },
-        { rel: "canonical", href: `${DOCS_ORIGIN}/docs` },
-      ],
-    };
-  },
+  head: () => ({
+    meta: publicMetaFor("/docs", {
+      keywords: keywordsFor("/docs"),
+      title: "QUE documentation — setup, booking pages and workspace guides",
+      description:
+        "Set up a QUE business in beta: services, staff, availability, bookings, waitlist, and workspace roles.",
+    }),
+    links: [canonicalLink("/docs"), { rel: "stylesheet", href: marketingCss }],
+    scripts: breadcrumbScripts([
+      ["Home", "/"],
+      ["Documentation", "/docs"],
+    ]),
+  }),
   component: DocsHomeRoute,
 });
 

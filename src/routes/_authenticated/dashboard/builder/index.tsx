@@ -116,9 +116,7 @@ function BuilderIndex() {
         {q && q.builder_pages_max === 0 ? (
           <Card>
             <CardContent className="py-8 text-center">
-              <p className="mb-4 text-muted-foreground">
-                The page builder is part of paid plans.
-              </p>
+              <p className="mb-4 text-muted-foreground">The page builder is part of paid plans.</p>
               <Button asChild>
                 <Link to="/dashboard/billing">View plans</Link>
               </Button>

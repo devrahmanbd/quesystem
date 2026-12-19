@@ -158,10 +158,17 @@ export const META_DESCRIPTION_MAX = 160;
 /** Default per-route copy. Marketing-content page titles are the
  *  per-slug overrides; anything else gets the brand default. */
 export const DEFAULT_PUBLIC_META = {
-  title: `${BRAND_NAME} — ${BRAND_TAGLINE}`,
+  title: "QUE — Appointment booking and management software",
   description:
-    "QUE is beta booking software for clinics, salons, and time-based teams: services, staff, availability, and a public booking page in one workspace.",
+    "QUE is appointment booking software for salons, studios and clinics. Customers book online; your team manages services, staff and bookings in one workspace.",
 };
+
+/** Factual one-line entity definition, shared by structured data and
+ *  llms.txt so every machine-readable surface describes QUE the same
+ *  truthful way. QUE is in beta; deposits, card payments, SMS and
+ *  WhatsApp are not part of the current release. */
+export const BRAND_DESCRIPTION =
+  "QUE is appointment booking and management software for salons, studios and clinics, made by Qubickle. Customers book appointments online; the business manages services, staff availability and bookings in one workspace. QUE is currently in beta.";
 
 /** Validate a title/description pair before it ships to the browser head.
  *  Returns either a usable copy or a classified, logged rejection. */
@@ -239,6 +246,13 @@ function truncatedAtWordBoundary(text: string, max: number): string {
   return `${cut.trim()}…`;
 }
 
+/** OG/Twitter images must be absolute URLs; a root-relative path is
+ *  joined to the canonical base, an already-absolute URL passes. */
+export function absoluteImageUrl(base: string, image: string): string {
+  if (/^https?:\/\//.test(image)) return image;
+  return joinCanonical(base, image);
+}
+
 export function metadataForRoute(input: PerRouteMetaInput, base: string): PublicMetaOutput {
   let effectiveTitle = input.title ?? DEFAULT_PUBLIC_META.title;
   let effectiveDesc = input.description ?? DEFAULT_PUBLIC_META.description;
@@ -282,9 +296,9 @@ export function metadataForRoute(input: PerRouteMetaInput, base: string): Public
     ogDescription: effectiveDesc,
     ogType: "website",
     ogSiteName: BRAND_OG_SITE_NAME,
-    ogImage: input.ogImage ?? BRAND_OG_IMAGE_PATH,
+    ogImage: absoluteImageUrl(base, input.ogImage ?? BRAND_OG_IMAGE_PATH),
     twitterCard,
-    twitterImage: input.ogImage ?? BRAND_OG_IMAGE_PATH,
+    twitterImage: absoluteImageUrl(base, input.ogImage ?? BRAND_OG_IMAGE_PATH),
     focusKeyword: input.focusKeyword,
     schemaType: input.schemaType,
     schemaData: input.schemaData,
@@ -463,6 +477,49 @@ export function buildOrganizationJsonLd(
     description: ctx.tagline ?? BRAND_TAGLINE,
     url: ctx.baseUrl,
     logo: `${ctx.baseUrl}${ctx.logoPath ?? "/que-logo.svg"}`,
+    parentOrganization: {
+      "@type": "Organization",
+      name: "Qubickle",
+      url: "https://qubickle.com/",
+    },
+  };
+}
+
+/** WebSite entity for the QUE marketing site. No SearchAction: the
+ *  public site has no site-search endpoint to point it at. */
+export function buildWebSiteJsonLd(ctx: StructuredDataContext): JsonLdBlock {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: ctx.brandName ?? BRAND_NAME,
+    description: ctx.tagline ?? BRAND_TAGLINE,
+    url: ctx.baseUrl,
+    publisher: {
+      "@type": "Organization",
+      name: "Qubickle",
+      url: "https://qubickle.com/",
+    },
+  };
+}
+
+/** AboutPage for /about, tied to the QUE/Qubickle entities. */
+export function buildAboutPageJsonLd(ctx: StructuredDataContext, aboutUrl: string): JsonLdBlock {
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    name: `About ${ctx.brandName ?? BRAND_NAME}`,
+    description: ctx.tagline ?? BRAND_TAGLINE,
+    url: aboutUrl,
+    about: {
+      "@type": "Organization",
+      name: ctx.brandName ?? BRAND_NAME,
+      url: ctx.baseUrl,
+      parentOrganization: {
+        "@type": "Organization",
+        name: "Qubickle",
+        url: "https://qubickle.com/",
+      },
+    },
   };
 }
 
@@ -536,12 +593,18 @@ export const STATIC_PUBLIC_ROUTES: readonly string[] = [
   "/features",
   "/why-que",
   "/solutions",
+  "/compare",
   "/pricing",
+  "/about",
   "/documentation",
   "/docs",
+  "/developers",
   "/resources",
   "/blog",
   "/contact",
+  "/help",
+  "/support",
+  "/status",
   "/security",
   "/legal/privacy",
   "/legal/terms",
@@ -557,7 +620,20 @@ export const GATED_PATH_PREFIXES: readonly string[] = [
   "/admin",
   "/staff",
   "/api/",
+  "/join",
+  "/reset-password",
+  "/waitlist/",
   "/u.",
+] as const;
+
+/** Registered public routes that must NOT appear as sitemap entries:
+ *  /documentation is a redirect alias for /docs, and the sitemap/feed
+ *  documents themselves are not indexable pages. The registry keeps
+ *  them (it pins the public surface); the sitemap excludes them. */
+export const SITEMAP_EXCLUDED_ROUTES: readonly string[] = [
+  "/documentation",
+  "/sitemap.xml",
+  "/rss.xml",
 ] as const;
 
 export interface RobotsPolicyOutput {
@@ -594,7 +670,9 @@ export interface SitemapValidation {
 
 export function validateSitemap(entries: SitemapEntry[], base: string): SitemapValidation {
   const paths = entries.map((e) => e.path);
-  const missing = STATIC_PUBLIC_ROUTES.filter((p) => !paths.includes(p));
+  const missing = STATIC_PUBLIC_ROUTES.filter(
+    (p) => !SITEMAP_EXCLUDED_ROUTES.includes(p) && !paths.includes(p),
+  );
   const gated = paths.filter((p) => isGatedPath(p));
   const canonicalErrors: string[] = [];
   for (const e of entries) {
@@ -684,6 +762,15 @@ export function buildSoftwareApplicationJsonLd(ctx: StructuredDataContext): Json
     url: ctx.baseUrl,
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
+    publisher: {
+      "@type": "Organization",
+      name: "Qubickle",
+      url: "https://qubickle.com/",
+    },
+    // No offers: plan prices live in the canonical plans table and are
+    // published on /pricing; structured data must not carry a second,
+    // potentially stale price list. No aggregateRating/reviews: QUE
+    // has no substantiated rating to publish.
   };
 }
 
@@ -719,6 +806,8 @@ export function validateStructuredDataTypes(types: readonly string[]): {
     "BreadcrumbList",
     "SoftwareApplication",
     "ContactPage",
+    "AboutPage",
+    "CollectionPage",
   ]);
   const errors = types
     .filter((type) => !allowed.has(type))

@@ -61,10 +61,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
             </nav>
             <div className="que-marketing-page__hero-grid grid gap-12 lg:grid-cols-12 lg:gap-16">
               <div className="lg:col-span-8">
-                <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
-                  {page.eyebrow}
-                </p>
-                <h1 className="mt-6 font-display text-5xl font-bold leading-[1.02] tracking-tight text-ink md:text-7xl lg:text-[5.5rem]">
+                <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight text-ink md:text-7xl lg:text-[5.5rem]">
                   {page.title}
                 </h1>
                 <p className="mt-8 max-w-2xl text-lg leading-relaxed text-ink-muted md:text-xl">
@@ -87,15 +84,10 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                 </div>
               </div>
               <aside className="que-marketing-page__toc lg:col-span-4 lg:border-l lg:border-hairline lg:pl-10">
-                <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
-                  In this page
-                </p>
+                <p className="text-sm font-semibold text-ink">In this page</p>
                 <ul className="mt-5 space-y-3 text-sm text-ink">
-                  {sections.slice(0, 6).map((s, i) => (
-                    <li key={s.heading} className="flex gap-3">
-                      <span className="font-display text-xs text-ink-muted tabular-nums">
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
+                  {sections.slice(0, 6).map((s) => (
+                    <li key={s.heading}>
                       <span>{s.heading}</span>
                     </li>
                   ))}
@@ -111,10 +103,9 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   loading="lazy"
                   className="aspect-[16/9] w-full object-cover"
                 />
-                <figcaption className="border-t border-hairline px-6 py-3 text-[11px] uppercase tracking-[0.22em] text-ink-muted">
-                  Illustrative — a rendered vision of the{" "}
-                  {page.kind === "solution" ? "vertical" : "platform"} working surface, not a
-                  customer screenshot.
+                <figcaption className="border-t border-hairline px-6 py-3 text-sm text-ink-muted">
+                  Illustrative image of the {page.kind === "solution" ? "vertical" : "platform"}{" "}
+                  working surface, not a customer screenshot.
                 </figcaption>
               </figure>
             ) : null}
@@ -126,9 +117,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                     <dd className="font-display text-4xl font-bold text-ink md:text-5xl">
                       {m.value}
                     </dd>
-                    <dt className="mt-2 text-xs uppercase tracking-[0.18em] text-ink-muted">
-                      {m.label}
-                    </dt>
+                    <dt className="mt-2 text-sm text-ink-muted">{m.label}</dt>
                   </div>
                 ))}
               </dl>
@@ -142,11 +131,8 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
             <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
               <div className="grid gap-12 lg:grid-cols-12">
                 <div className="lg:col-span-4">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
-                    The problem
-                  </p>
-                  <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-ink md:text-4xl">
-                    Before QUE, the day ran on memory.
+                  <h2 className="font-display text-3xl font-bold tracking-tight text-ink md:text-4xl">
+                    The problem this solves
                   </h2>
                 </div>
                 <div className="lg:col-span-8">
@@ -164,15 +150,12 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
           <section className="que-marketing-page__section que-marketing-page__wash border-b border-hairline bg-surface-1">
             <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
               <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {sections.map((s, i) => (
+                {sections.map((s) => (
                   <article
                     key={s.heading}
                     className="group relative rounded-2xl border border-hairline bg-background p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-[0_12px_24px_rgba(24,119,242,0.08)]"
                   >
-                    <span className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#1877F2] tabular-nums">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <h2 className="mt-3 font-display text-2xl font-semibold leading-snug text-ink">
+                    <h2 className="font-display text-2xl font-semibold leading-snug text-ink">
                       {s.heading}
                     </h2>
                     <p className="mt-4 text-[15px] leading-relaxed text-ink-muted">{s.body}</p>
@@ -189,26 +172,17 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
             <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
               <div className="grid gap-16 lg:grid-cols-12">
                 <aside className="lg:col-span-3">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
-                    Deep dive
-                  </p>
-                  <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-ink">
+                  <h2 className="font-display text-3xl font-bold tracking-tight text-ink">
                     How it actually works
                   </h2>
                   <p className="mt-4 text-sm leading-relaxed text-ink-muted">
-                    A guided tour through the parts that matter — written for owners, operators and
-                    the people who will live in this product every day.
+                    The details behind the summary above, written for owners, managers and the
+                    people who will use QUE every day.
                   </p>
                 </aside>
                 <div className="space-y-14 lg:col-span-9">
-                  {deepDive.map((d, i) => (
-                    <article
-                      key={d.heading}
-                      className="grid gap-6 md:grid-cols-[auto_1fr] md:gap-10"
-                    >
-                      <div className="font-display text-5xl font-bold tracking-tight text-ink-muted tabular-nums">
-                        {String(i + 1).padStart(2, "0")}
-                      </div>
+                  {deepDive.map((d) => (
+                    <article key={d.heading}>
                       <div>
                         <h3 className="font-display text-2xl font-semibold text-ink md:text-3xl">
                           {d.heading}
@@ -244,10 +218,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
         {page.humanMoment ? (
           <section className="que-marketing-page__section que-marketing-page__accent border-b border-hairline bg-ink text-background">
             <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-24">
-              <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-background/60">
-                The part that changes your day
-              </p>
-              <p className="mt-6 max-w-3xl font-display text-2xl font-medium leading-snug tracking-tight md:text-3xl">
+              <p className="max-w-3xl font-display text-2xl font-medium leading-snug tracking-tight md:text-3xl">
                 {page.humanMoment}
               </p>
             </div>
@@ -263,9 +234,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   <p className="font-display text-5xl font-bold tracking-tight md:text-6xl">
                     {s.value}
                   </p>
-                  <p className="mt-3 text-sm uppercase tracking-[0.2em] text-background/60">
-                    {s.label}
-                  </p>
+                  <p className="mt-3 text-sm text-background/60">{s.label}</p>
                   {s.note ? <p className="mt-2 text-xs text-background/50">{s.note}</p> : null}
                 </div>
               ))}
@@ -278,27 +247,19 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
           <section className="que-marketing-page__section que-marketing-page__wash border-b border-hairline bg-surface-1">
             <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
               <div className="max-w-2xl">
-                <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
-                  Use cases
-                </p>
-                <h2 className="mt-4 font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
-                  Real teams, real outcomes
+                <h2 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+                  How businesses use it
                 </h2>
               </div>
               <div className="mt-12 grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {useCases.map((u) => {
-                  const badgeClass = "bg-[#EFF6FF] text-[#1877F2] border-[#BFDBFE]";
                   return (
                     <article
                       key={u.title}
                       className="group relative rounded-3xl border border-hairline bg-background p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-[0_14px_28px_rgba(24,119,242,0.08)]"
                     >
-                      <span
-                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${badgeClass}`}
-                      >
-                        {u.tag}
-                      </span>
-                      <h3 className="mt-3 font-display text-xl font-semibold text-ink">
+                      <p className="text-sm font-semibold text-ink-muted">{u.tag}</p>
+                      <h3 className="mt-2 font-display text-xl font-semibold text-ink">
                         {u.title}
                       </h3>
                       <p className="mt-3 text-sm leading-relaxed text-ink-muted">{u.body}</p>
@@ -336,10 +297,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
             <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
               <div className="flex flex-wrap items-end justify-between gap-6">
                 <div className="max-w-2xl">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
-                    Capabilities
-                  </p>
-                  <h2 className="mt-4 font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+                  <h2 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
                     What you get
                   </h2>
                 </div>
@@ -369,15 +327,7 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                         span,
                       ].join(" ")}
                     >
-                      <div className="flex h-full flex-col justify-between gap-6">
-                        <span
-                          className={[
-                            "font-display text-xs font-bold uppercase tracking-[0.2em] tabular-nums",
-                            isHero ? "text-[#1877F2]" : "text-[#1877F2]",
-                          ].join(" ")}
-                        >
-                          {String(i + 1).padStart(2, "0")}
-                        </span>
+                      <div className="flex h-full flex-col justify-end gap-6">
                         <div>
                           <h3
                             className={[
@@ -410,16 +360,13 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
           <section className="que-marketing-page__section que-marketing-page__wash border-b border-hairline bg-surface-1">
             <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
               <div className="max-w-2xl">
-                <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
-                  How we compare
-                </p>
-                <h2 className="mt-4 font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
-                  Built different
+                <h2 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+                  How QUE compares
                 </h2>
               </div>
               <div className="que-marketing-page__compare mt-12 overflow-x-auto rounded-3xl border border-hairline bg-background">
                 <table className="min-w-[42rem] w-full text-left text-sm">
-                  <thead className="bg-surface-1 text-xs uppercase tracking-[0.18em] text-ink-muted">
+                  <thead className="bg-surface-1 text-sm text-ink-muted">
                     <tr>
                       <th className="px-6 py-4">What you need</th>
                       <th className="px-6 py-4">Legacy tools</th>
@@ -451,15 +398,12 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
           <div className="que-marketing-page__container mx-auto max-w-7xl px-6 py-24 lg:px-10">
             <div className="que-marketing-page__cta-card grid gap-10 rounded-3xl border border-hairline bg-background p-10 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_10px_30px_rgba(15,23,42,0.06)] md:grid-cols-[1.4fr_1fr] md:p-16">
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-[#1877F2]">
-                  {"Start with QUE"}
-                </p>
-                <h2 className="mt-4 font-display text-4xl font-bold leading-[1.05] tracking-tight text-ink md:text-5xl">
-                  {page.cta?.title ?? "Put the next decision where your team can see it"}
+                <h2 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-ink md:text-5xl">
+                  {page.cta?.title ?? "Start taking bookings with QUE"}
                 </h2>
                 <p className="mt-5 max-w-lg text-ink-muted">
                   {page.cta?.body ??
-                    "Configuration that adapts to the booking flow your team already runs."}
+                    "Set up your services, staff and availability, then publish your booking page."}
                 </p>
               </div>
               <div className="flex flex-col justify-end gap-4">
@@ -499,10 +443,7 @@ function FaqBlock({ faqs }: { faqs: { q: string; a: string }[] }) {
       <div className="que-marketing-page__container mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
         <div className="grid gap-16 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-ink-muted">
-              FAQ
-            </p>
-            <h2 className="mt-4 font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+            <h2 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
               Questions, answered
             </h2>
             <p className="mt-5 text-ink-muted">
