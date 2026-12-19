@@ -33,7 +33,9 @@ const landingHead = ((ctx: unknown) => {
  */
 export const Route = createFileRoute("/landing")({
   loader: landingLoader,
-  head: landingHead,
+  // The alias head is the homepage head with robots swapped; its
+  // context type is the "/" route's, hence the cast.
+  head: landingHead as never,
   component: function LandingPage() {
     const data = Route.useLoaderData() as { host?: string } | null;
     return <MarketingHome loaderHost={data?.host} />;
