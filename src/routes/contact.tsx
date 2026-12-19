@@ -226,7 +226,7 @@ function ContactPage() {
         <section className="mkt-section">
           <div className="mkt-container">
             <figure className="mkt-photo mkt-photo--wide">
-              <img src="/marketing/photo-salon-desk.webp" alt="A receptionist at the front desk of a salon, ready to help customers." width={960} height={1239} loading="lazy" />
+              <img src="/marketing/photo-salon-arrivals.webp" alt="Customers arriving inside a salon, walking past the front desk towards the treatment area." width={1165} height={1210} loading="lazy" />
             </figure>
           </div>
         </section>

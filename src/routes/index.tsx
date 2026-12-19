@@ -8,8 +8,6 @@ import { keywordsFor } from "@/lib/seo-keywords";
 import { isPlatformHost } from "@/lib/public-host";
 import {
   BRAND_DESCRIPTION,
-  buildOrganizationJsonLd,
-  buildSoftwareApplicationJsonLd,
   buildWebSiteJsonLd,
   buildFaqJsonLd,
 } from "@/lib/public-seo";
@@ -70,9 +68,10 @@ export const Route = createFileRoute("/")({
     const structuredData: Record<string, unknown>[] =
       typeof window === "undefined"
         ? [
-            buildOrganizationJsonLd({ baseUrl: HOME_ORIGIN, tagline: BRAND_DESCRIPTION }),
+            // Organization + SoftwareApplication come from the root
+            // head on every page; home adds WebSite + FAQPage only,
+            // so no entity is duplicated.
             buildWebSiteJsonLd({ baseUrl: HOME_ORIGIN, tagline: BRAND_DESCRIPTION }),
-            buildSoftwareApplicationJsonLd({ baseUrl: HOME_ORIGIN, tagline: BRAND_DESCRIPTION }),
             buildFaqJsonLd(HOME_FAQS.map((f) => ({ question: f.q, answer: f.a }))),
           ]
         : [];
@@ -281,10 +280,10 @@ export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
             <div className="mkt-audience">
               <figure className="mkt-photo">
                 <img
-                  src="/marketing/photo-salon-arrivals.webp"
-                  alt="Customers arriving inside a salon, walking past the front desk towards the treatment area."
-                  width={1165}
-                  height={1210}
+                  src="/marketing/photo-salon-desk.webp"
+                  alt="A receptionist at the front desk of a salon as customers arrive."
+                  width={960}
+                  height={1239}
                   loading="lazy"
                 />
               </figure>

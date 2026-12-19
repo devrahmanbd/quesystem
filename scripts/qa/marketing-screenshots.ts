@@ -66,7 +66,9 @@ function headAudit(html: string) {
     title: pick(/<title>([^<]*)<\/title>/),
     titleCount: all(/<title>/g).length,
     description: pick(/<meta[^>]*name="description"[^>]*content="([^"]*)"/),
-    canonical: pick(/<link[^>]*rel="canonical"[^>]*href="([^"]*)"/),
+    canonical:
+      pick(/<link[^>]*rel="canonical"[^>]*href="([^"]*)"/) ??
+      pick(/<link[^>]*href="([^"]*)"[^>]*rel="canonical"/),
     canonicalCount: all(/rel="canonical"/g).length,
     robots: pick(/<meta[^>]*name="robots"[^>]*content="([^"]*)"/),
     ogTitle: pick(/<meta[^>]*property="og:title"[^>]*content="([^"]*)"/),
@@ -129,6 +131,15 @@ async function main() {
         pageReport[`w${width}`] = metrics;
         await page.screenshot({ path: path.join(OUT, `round3-${name}-${width}.png`) });
         if (name === "home" && width === 1440) {
+          // Scroll through so lazy images load before the full-page shot.
+          await page.evaluate(async () => {
+            for (let y = 0; y < document.body.scrollHeight; y += 600) {
+              window.scrollTo(0, y);
+              await new Promise((r) => setTimeout(r, 120));
+            }
+            window.scrollTo(0, 0);
+          });
+          await page.waitForTimeout(1200);
           await page.screenshot({
             path: path.join(OUT, "round3-home-1440-full.png"),
             fullPage: true,

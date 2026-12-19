@@ -294,9 +294,14 @@ describe("structured data builders (R5)", () => {
   it("landing index.tsx uses governed JSON-LD builders (no hand-typed JSON)", () => {
     const index = read("src/routes/index.tsx");
     expect(index).toContain("buildFaqJsonLd");
-    expect(index).toContain("buildOrganizationJsonLd");
     expect(index).toContain("buildWebSiteJsonLd");
-    expect(index).toContain("buildSoftwareApplicationJsonLd");
+    // Organization + SoftwareApplication are emitted once by the root
+    // head; the homepage must not duplicate those entities.
+    const root = read("src/routes/__root.tsx");
+    expect(root).toContain("buildOrganizationJsonLd");
+    expect(root).toContain("buildSoftwareApplicationJsonLd");
+    expect(index).not.toContain("buildOrganizationJsonLd({");
+    expect(index).not.toContain("buildSoftwareApplicationJsonLd({");
     // No hand-written FAQPage/Product JSON literal, and no Product
     // offer schema: prices live in the canonical plans table only.
     expect(index).not.toContain('"@type": "FAQPage"');
