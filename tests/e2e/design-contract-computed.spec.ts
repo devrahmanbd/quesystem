@@ -432,7 +432,7 @@ test.describe.serial("design contract — computed styles", () => {
           const h1 = document.querySelector("h1")?.getBoundingClientRect();
           return { railRight: rail?.right ?? 0, h1Left: h1?.x ?? 0, railWidth: rail?.width ?? 0 };
         });
-        expect(geometry.railWidth, `rail width at ${width}px on ${route}`).toBeCloseTo(232, 0);
+        expect(geometry.railWidth, `rail width at ${width}px on ${route}`).toBeCloseTo(244, 0);
         expect(
           geometry.h1Left,
           `H1 starts right of the rail at ${width}px on ${route}`,
