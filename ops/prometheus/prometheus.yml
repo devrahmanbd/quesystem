@@ -1,8 +1,22 @@
-# Prometheus scrape config for QUE
-# Docs: README → Monitoring & observability
+# Prometheus scrape config for QUE (production host layout).
 #
-# The /api/public/metrics endpoint is token-protected (METRICS_TOKEN) and
-# emits labels: project, env, release.
+# The production host runs the system Prometheus + Alertmanager
+# (prometheus.service / prometheus-alertmanager.service) shared with
+# QBX. QUE's part of that config is exactly:
+#   - scrape job "que-app" below, and
+#   - rule_files entry for rules/que-alerts.yml (ops/prometheus/alerts.yml
+#     in this repo, installed to /etc/prometheus/rules/que-alerts.yml).
+# This file is the reference for that QUE slice plus the alerting
+# wiring; it is not a drop-in replacement for the host's full
+# /etc/prometheus/prometheus.yml (which also carries the QBX jobs).
+# Install/rollback: ops/README.md "Alerting".
+#
+# The /api/public/metrics endpoint is token-protected and fail-closed:
+# it returns 401 unless platform_observability.prometheus_scrape_token
+# is set in the database and presented as a Bearer token. Prometheus
+# does NOT expand ${ENV} in this file — the token goes in a
+# credentials_file (mode 640, root:prometheus) containing only the
+# token, extracted server-side from the database; never commit it.
 
 global:
   scrape_interval: 30s
@@ -11,52 +25,31 @@ global:
     project: que
     env: production
 
+# Without this section alerts are evaluated and then go nowhere
+# (2026-12-19 audit finding). Alertmanager's default route on the
+# production host pages via Telegram with an email copy.
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["127.0.0.1:9093"]
+
+rule_files:
+  - "/etc/prometheus/rules/que-alerts.yml"
+
 scrape_configs:
   - job_name: que-app
     metrics_path: /api/public/metrics
-    scheme: https
-    # REQUIRED — without this header the app returns 401 and the target
-    # shows DOWN in Prometheus (QUE-2026-012).
+    scheme: http
     authorization:
       type: Bearer
-      credentials: ${METRICS_TOKEN}    # export METRICS_TOKEN before starting
-
+      credentials_file: /etc/prometheus/que-metrics-token
     static_configs:
-      - targets:
-          - app.your-domain.com
+      - targets: ["127.0.0.1:3100"]
         labels:
           service: que-app
 
-  - job_name: que-healthz
-    metrics_path: /api/public/healthz
-    scheme: https
-    static_configs:
-      - targets:
-          - app.your-domain.com
-        labels:
-          service: que-healthz
-
+  # Host metrics (node-exporter is installed on the production host).
   - job_name: node
     static_configs:
-      - targets: ["node-exporter:9100"]
+      - targets: ["127.0.0.1:9100"]
         labels: { service: node }
-
-  - job_name: cadvisor
-    static_configs:
-      - targets: ["cadvisor:8080"]
-        labels: { service: docker }
-
-  - job_name: postgres
-    static_configs:
-      - targets: ["postgres-exporter:9187"]
-        labels: { service: postgres }
-
-  - job_name: kong
-    metrics_path: /metrics
-    static_configs:
-      - targets: ["kong:8001"]
-        labels: { service: kong }
-
-rule_files:
-  - alerts.yml
-

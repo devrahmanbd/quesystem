@@ -6,14 +6,59 @@ Reference configs for the observability stack described in the project
 | File | Purpose |
 |---|---|
 | `../.env.example` | Full environment variable reference (matches README "Environment" table). |
-| `prometheus/prometheus.yml` | Scrape config for `/api/public/metrics` + `/api/public/healthz`. Auth via `METRICS_TOKEN`. |
-| `prometheus/alerts.yml` | Alert rules: app down, healthz failing, 5xx > 5%, low/critical disk, container restart loops, host memory. |
+| `prometheus/prometheus.yml` | QUE slice of the host Prometheus config: `que-app` scrape job (127.0.0.1:3100, bearer token via credentials_file), alerting → Alertmanager, rule_files. |
+| `prometheus/alerts.yml` | Canonical QUE alert rules (installed as `/etc/prometheus/rules/que-alerts.yml`). Only series the app/host actually emit. |
 | `grafana/datasources.yml` | Grafana provisioning for Prometheus + Loki + Sentry datasources. |
 | `grafana/dashboards.yml` | Grafana dashboard provider — auto-loads JSON from `/var/lib/grafana/dashboards`. |
 | `grafana/dashboards/que-overview.json` | Provisioned copy of `dashboard-que.json` — survives a wiped Grafana volume. |
 | `loki/loki-config.yml` | Loki single-binary config (filesystem store, 30-day retention). |
 | `loki/promtail-config.yml` | Promtail scrape config for Docker container logs + `/var/log/nginx/*.log`. |
 | `sentry/sentry.example.env` | Sentry DSN + release/env tags consumed by `src/lib/sentry-init.ts`. |
+
+| `systemd/` | Host timer units + cron-route scheduler record (confirm-release live every 5 min; domain/workflow crons documented unscheduled). |
+| `selfhost/alertmanager.yml` | Standalone-deployment Alertmanager template. Production uses the shared host Alertmanager, not this file. |
+
+## Alerting (production)
+
+Verified 2026-12-19: before this fix the host Prometheus had **zero**
+QUE scrape jobs and zero QUE rules, and `ALERTMANAGER_WEBHOOK_SECRET`
+was unset, so no QUE alert could fire or deliver. The working chain:
+
+1. App: `GET /api/public/metrics` on 127.0.0.1:3100, fail-closed
+   unless `platform_observability.prometheus_scrape_token` is set in
+   the DB and presented as Bearer.
+2. Prometheus (system service, shared with QBX): job `que-app` with
+   `credentials_file: /etc/prometheus/que-metrics-token` (mode 640
+   root:prometheus, token extracted server-side from the DB, never
+   committed), `rule_files: /etc/prometheus/rules/que-alerts.yml`
+   (= `ops/prometheus/alerts.yml` here), `alerting:` →
+   127.0.0.1:9093.
+3. Alertmanager (system service): default route pages via Telegram
+   with email copy; QUE alerts carry `severity` labels and need no
+   QUE-specific receiver. The app's own webhook sink
+   (`/api/public/webhook/alertmanager`) is a log-only receiver that
+   requires the `X-Alertmanager-Secret` header via a relay; it is
+   not in the paging path.
+
+Install/update (reversible; back up first):
+
+```bash
+cp /etc/prometheus/prometheus.yml /etc/prometheus/prometheus.yml.bak-$(date +%F)
+install -m 644 ops/prometheus/alerts.yml /etc/prometheus/rules/que-alerts.yml
+# add the que-app job + rule_files entry from ops/prometheus/prometheus.yml
+# extract scrape token server-side into /etc/prometheus/que-metrics-token (640 root:prometheus)
+promtool check config /etc/prometheus/prometheus.yml
+curl -X POST http://127.0.0.1:9090/-/reload
+curl -s 'http://127.0.0.1:9090/api/v1/targets?state=active' | grep -A2 que-app
+```
+
+Rollback: restore the `.bak` config, remove
+`/etc/prometheus/rules/que-alerts.yml` + token file, reload.
+
+Test delivery: POST a synthetic alert to
+`http://127.0.0.1:9093/api/v2/alerts` with `severity: warning` and a
+clearly-labelled test alertname, confirm the Telegram/email copy,
+then resolve it (endsAt in the past).
 
 ## Quick wiring
 

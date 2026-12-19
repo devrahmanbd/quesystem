@@ -1,0 +1,12 @@
+[Unit]
+Description=Every 5 minutes: QUE 2.2 confirm-release sweep (production)
+
+[Timer]
+# Same cadence rationale as staging: the waitlist hold is 15 minutes, so a
+# 5-minute sweep re-offers an expired slot within 5 minutes.
+OnCalendar=*:0/5
+Persistent=true
+Unit=que-confirm-release-prod.service
+
+[Install]
+WantedBy=timers.target

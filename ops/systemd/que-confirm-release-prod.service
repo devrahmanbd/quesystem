@@ -1,0 +1,15 @@
+[Unit]
+Description=QUE 2.2 confirm-release sweep (production)
+# POSTs to the 2.2 cron route: releases overdue unconfirmed bookings,
+# expires stale waitlist offers, offers freed slots, dispatches due reminders.
+# Bearer secret comes from /etc/que.env (NOTIFICATIONS_CRON_SECRET, mode 600,
+# generated server-side at WS16 install 2026-11-28).
+# The route returns 503 if the secret is unset, 401 on a wrong secret.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/que.env
+ExecStart=/usr/bin/curl -fsS --max-time 30 -X POST https://que.qubickle.com/api/public/cron/confirm-release -H "Authorization: Bearer ${NOTIFICATIONS_CRON_SECRET}"
+# curl output (the sweep JSON) goes to the journal: journalctl -u que-confirm-release-prod.service
