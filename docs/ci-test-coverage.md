@@ -29,6 +29,19 @@ account-security-transactions (with its fixtures include).
 standalone proof; it runs inside account-security-transactions and
 the account-security concurrency harness.
 
+## Documented, not wired — SQL proofs with dedicated runners
+
+- `tests/security/db-security-hardening.local.sql` — runs via
+  `scripts/run-db-security-hardening-disposable.sh` (own disposable
+  container/database), not the core-merge disposable gate.
+- `tests/security/eligible-waitlist-matches.local.sql` — runs via
+  `scripts/run-eligible-waitlist-disposable.sh` (own disposable
+  container/database), not the core-merge disposable gate.
+
+Both were proven in their audit/dashboard rounds; wiring them into
+the release gate job is follow-up, documented here so the inventory
+check stays honest rather than silently skipping them.
+
 ## Documented, not wired — e2e specs
 
 ### Visual-fixture project (10) — cannot run against a served build

@@ -146,7 +146,7 @@ jobs:
             grep -E "^(LOCAL_SQL_FAILED|RACE_FAILED|GATE_FAILURE|GATE_FAILED):" "$log"
             exit 1
           fi
-          grep -Eq "^GATE_OK: .* proofs, .* race harnesses" "$log" || {
+          grep -Eq "^GATE_OK: .* proofs.* race harnesses" "$log" || {
             echo "::error::Disposable SQL/race gate did not report GATE_OK"
             tail -n 160 "$log"
             exit 1
