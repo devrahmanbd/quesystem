@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AppointmentDetailDrawer } from "@/components/decision-deck";
+import { RefreshCcw } from "@/components/icons";
+import { listBookingsInRange } from "@/lib/bookings.functions";
+import { getRecoveryQueue } from "@/lib/recovery-queue.functions";
+import { downloadCsv } from "@/lib/download-csv";
 import { usePermissions } from "@/hooks/use-permissions";
 import { refreshBookingWorkspaces } from "@/lib/booking-queue";
 import {
@@ -11,16 +15,13 @@ import {
   routePolicyForPath,
 } from "@/lib/capability-registry";
 import {
+  companyLocalDateString,
   formatCompanyDay,
   formatCompanyWhen,
   RUN_SHEET_STATUS_LABELS,
   type DecisionRunSheetRow,
 } from "@/lib/decision-deck";
-import { getOwnerDecisionDeck } from "@/lib/decision-deck.functions";
-import {
-  isLocalVisualDashboardFixture,
-  LOCAL_VISUAL_DECISION_DECK,
-} from "@/lib/local-visual-dashboard-fixture";
+import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 import { getOwnerBookingReport } from "@/lib/reporting.functions";
 import "./business-home.css";
 
@@ -37,7 +38,13 @@ export function BusinessHome() {
   const [locationId, setLocationId] = useState("");
   const [selectedBooking, setSelectedBooking] = useState<DecisionRunSheetRow | null>(null);
   const readReport = useServerFn(getOwnerBookingReport);
-  const readDay = useServerFn(getOwnerDecisionDeck);
+  const readBookings = useServerFn(listBookingsInRange);
+  const readRecovery = useServerFn(getRecoveryQueue);
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const report = useQuery({
     queryKey: ["business-home", "report", days, staffId, locationId],
     queryFn: () =>
@@ -49,14 +56,6 @@ export function BusinessHome() {
     retry: false,
     placeholderData: (previous) => previous,
   });
-  const day = useQuery({
-    queryKey: ["business-home", "owner-day"],
-    queryFn: () => readDay({ data: {} }),
-    enabled: !visualFixture,
-    staleTime: 60_000,
-    retry: false,
-  });
-
   const canOpen = (path: string) => {
     if (access.loading || access.error) return false;
     const policy = routePolicyForPath(path);
@@ -70,44 +69,84 @@ export function BusinessHome() {
   const data = report.isPlaceholderData || report.isError ? undefined : report.data;
   const yesterday = data?.bookings.daily.at(-2)?.total;
   const change = data && yesterday ? (data.today.total - yesterday) / yesterday : null;
-  const deck = visualFixture ? LOCAL_VISUAL_DECISION_DECK : day.data;
-  const now = Date.now();
-  const upcoming = deck?.runSheet
-    .filter((row) => {
-      const starts = Date.parse(row.scheduledAt);
-      return (row.status === "confirmed" || row.status === "pending") && starts >= now;
-    })
-    .sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt))
-    .slice(0, 4);
-  const attention =
-    deck && !day.isError && !deck.primaryFailed
-      ? [
-          {
-            label: "Overlapping bookings",
-            show: deck.hasConflict,
-            path: bookingsPath,
-            action: "Review",
-          },
-          {
-            label: `${deck.awaitingCount} awaiting confirmation`,
-            show: deck.awaitingCount > 0,
-            path: bookingsPath,
-            action: "Review",
-          },
-          {
-            label: `${deck.dayStatusCounts?.no_show ?? 0} marked no-show`,
-            show: (deck.dayStatusCounts?.no_show ?? 0) > 0,
-            path: bookingsPath,
-            action: "Follow up",
-          },
-          {
-            label: `${deck.releasedCount} released ${deck.releasedCount === 1 ? "slot" : "slots"}`,
-            show: deck.releasedCount > 0,
-            path: recoveryPath,
-            action: "Open recovery",
-          },
-        ].filter((item) => item.show)
-      : [];
+  const timeZone = report.data?.timezone;
+  const until = clock + 4 * 60 * 60_000;
+  const from = timeZone ? companyLocalDateString(timeZone, new Date(clock)) : "";
+  const to = timeZone ? companyLocalDateString(timeZone, new Date(until)) : "";
+  const range = useQuery({
+    queryKey: ["business-home", "booking-range", from, to, staffId, locationId],
+    queryFn: () =>
+      readBookings({
+        data: {
+          from,
+          to,
+          professionalId: staffId || undefined,
+          locationId: locationId || undefined,
+        },
+      }),
+    enabled: Boolean(from && to && !visualFixture && canOpen(bookingsPath)),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const operationalReady = range.data && !range.data.truncated && !range.isError;
+  const operationalRows = operationalReady ? (range.data?.rows ?? []) : [];
+  const upcoming: DecisionRunSheetRow[] = operationalRows.flatMap((booking) => {
+    const starts = Date.parse(booking.scheduled_at);
+    if (
+      !Number.isFinite(starts) ||
+      starts < clock ||
+      starts >= until ||
+      (booking.status !== "pending" && booking.status !== "confirmed")
+    )
+      return [];
+    return [
+      {
+        id: booking.id,
+        customerName: booking.customer_name,
+        scheduledAt: booking.scheduled_at,
+        status: booking.status,
+        operationVersion: booking.operation_version,
+        serviceName: booking.service?.name ?? null,
+        durationMinutes: booking.service?.duration_minutes ?? null,
+        staffDisplayName: booking.staff?.display_name ?? null,
+        staffId: booking.staff_id,
+      },
+    ];
+  });
+  const pendingToday = operationalRows.filter(
+    (booking) =>
+      booking.status === "pending" &&
+      companyLocalDateString(timeZone ?? "UTC", new Date(booking.scheduled_at)) === from,
+  );
+  const showWorkspaceRecovery = !staffId && !locationId && canOpen(recoveryPath);
+  const recovery = useQuery({
+    queryKey: ["recovery-queue", "owner-overview"],
+    queryFn: () => readRecovery(),
+    enabled: !visualFixture && showWorkspaceRecovery,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const noShowTasks =
+    recovery.data?.tasks.filter(
+      (task) =>
+        Boolean(from && timeZone) &&
+        task.kind === "noshow_recovery" &&
+        companyLocalDateString(timeZone ?? "UTC", new Date(task.createdAt)) === from,
+    ) ?? [];
+  const operationalStatus =
+    visualFixture ||
+    report.isError ||
+    range.isError ||
+    range.data?.truncated ||
+    (!access.loading && !canOpen(bookingsPath))
+      ? "Booking details are unavailable."
+      : "Loading booking details…";
+  const refreshed =
+    data && report.dataUpdatedAt
+      ? new Intl.DateTimeFormat(undefined, { timeZone, hour: "numeric", minute: "2-digit" }).format(
+          report.dataUpdatedAt,
+        )
+      : null;
   const reportStatus = visualFixture ? (
     <p>Booking analytics are unavailable in the local visual fixture.</p>
   ) : report.isError ? (
@@ -125,17 +164,49 @@ export function BusinessHome() {
     <div className="owner-overview">
       <header className="owner-overview-header">
         <div className="owner-overview-heading">
-          <h1>Today’s Overview</h1>
-          {canOpen(bookingsPath) && (
-            <Link
-              to="/dashboard/bookings/new"
-              className="workspace-button workspace-button--primary"
+          <div className="owner-overview-title">
+            <h1>Today’s Overview</h1>
+            <button
+              type="button"
+              disabled={visualFixture || report.isFetching}
+              onClick={() => {
+                setClock(Date.now());
+                void report.refetch();
+                if (from && to && canOpen(bookingsPath)) void range.refetch();
+                if (showWorkspaceRecovery) void recovery.refetch();
+              }}
             >
-              New booking
-            </Link>
-          )}
+              {refreshed ? `Refreshed at ${refreshed}` : "Refresh bookings"}
+              <RefreshCcw size={13} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="owner-overview-actions">
+            <button
+              type="button"
+              disabled={!data}
+              onClick={() => {
+                if (!data) return;
+                downloadCsv(`que-owner-bookings-${data.today.endDate}.csv`, [
+                  ["Breakdown", "Name", "Bookings"],
+                  ...data.todayServices.map(({ name, total }) => ["Today by service", name, total]),
+                  ...data.bookings.daily.map(({ date, total }) => ["Daily trend", date, total]),
+                ]);
+              }}
+            >
+              Export
+            </button>
+            {canOpen(bookingsPath) && (
+              <Link
+                to="/dashboard/bookings/new"
+                className="workspace-button workspace-button--primary"
+              >
+                New booking
+              </Link>
+            )}
+          </div>
         </div>
         <div className="owner-overview-filters" role="group" aria-label="Booking analytics filters">
+          <span className="owner-overview-filter-caption">Quick filters</span>
           <label>
             Staff
             <select value={staffId} onChange={(event) => setStaffId(event.target.value)}>
@@ -203,10 +274,10 @@ export function BusinessHome() {
         </section>
         <section className="owner-overview-card owner-overview-services">
           <h2>Bookings by service</h2>
-          <p className="owner-overview-tag">Last {days} days</p>
+          <p className="owner-overview-tag">Today</p>
           {data ? (
             <BookingChart
-              values={data.services.map(({ name, total }) => ({ name, total }))}
+              values={data.todayServices.map(({ name, total }) => ({ name, total }))}
               kind="bars"
             />
           ) : (
@@ -231,8 +302,7 @@ export function BusinessHome() {
         <section className="owner-overview-card">
           <div className="owner-overview-heading">
             <h2>
-              Upcoming appointments{" "}
-              <span className="owner-overview-tag">Today · All locations</span>
+              Upcoming appointments <span className="owner-overview-tag">Next 4 hours</span>
             </h2>
             {canOpen(calendarPath) && (
               <Link to={calendarPath} search={{ tab: "calendar", connected: undefined }}>
@@ -240,28 +310,21 @@ export function BusinessHome() {
               </Link>
             )}
           </div>
-          {!visualFixture && day.isPending ? (
-            <p role="status">Loading appointments…</p>
-          ) : day.isError || !deck || deck.sheetFailed ? (
-            <p role="status">
-              Appointments are unavailable.{" "}
-              <button type="button" onClick={() => void day.refetch()}>
-                Retry
-              </button>
-            </p>
-          ) : deck && upcoming?.length ? (
+          {!operationalReady ? (
+            <p role="status">{operationalStatus}</p>
+          ) : upcoming.length ? (
             <ul className="owner-overview-appointments">
               {upcoming.map((row) => (
                 <li key={row.id}>
                   <time dateTime={row.scheduledAt}>
-                    {formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}
+                    {formatCompanyWhen(row.scheduledAt, timeZone ?? "UTC").time}
                     {row.durationMinutes
                       ? `–${
                           formatCompanyWhen(
                             new Date(
                               Date.parse(row.scheduledAt) + row.durationMinutes * 60_000,
                             ).toISOString(),
-                            deck.companyTimezone,
+                            timeZone ?? "UTC",
                           ).time
                         }`
                       : null}
@@ -283,37 +346,40 @@ export function BusinessHome() {
               ))}
             </ul>
           ) : (
-            <p>No upcoming appointments today.</p>
+            <p>No upcoming appointments in the next four hours.</p>
           )}
         </section>
         <section className="owner-overview-card">
           <h2>Needs attention</h2>
-          <p className="owner-overview-tag">Today · All locations</p>
-          {!visualFixture && day.isPending ? (
-            <p role="status">Checking bookings…</p>
-          ) : day.isError || !deck || deck.primaryFailed ? (
-            <p role="status">
-              Booking decisions are unavailable.{" "}
-              <button type="button" onClick={() => void day.refetch()}>
-                Retry
-              </button>
-            </p>
-          ) : attention.length ? (
+          <p className="owner-overview-tag">Today</p>
+          {!operationalReady ? (
+            <p role="status">{operationalStatus}</p>
+          ) : pendingToday.length ? (
             <ul className="owner-overview-attention">
-              {attention.map((item) => (
-                <li key={item.label}>
-                  <span>{item.label}</span>
-                  {canOpen(item.path) && <Link to={item.path}>{item.action}</Link>}
+              <li>
+                <div>
+                  <span>{pendingToday.length} awaiting confirmation</span>
+                  <small>
+                    {pendingToday.flatMap((booking) => booking.customer_name ?? []).join(", ")}
+                  </small>
+                </div>
+                <Link to={bookingsPath}>Review</Link>
+              </li>
+            </ul>
+          ) : (
+            <p>No bookings awaiting confirmation today.</p>
+          )}
+          {showWorkspaceRecovery && !recovery.isError && noShowTasks.length > 0 && (
+            <ul className="owner-overview-attention">
+              {noShowTasks.map((task) => (
+                <li key={task.id}>
+                  <span>{task.title}</span>
+                  <Link to={recoveryPath}>Follow up</Link>
                 </li>
               ))}
             </ul>
-          ) : (
-            <p>
-              {deck.partial
-                ? "No attention items found in the bookings checked."
-                : "No bookings need attention today."}
-            </p>
           )}
+          {canOpen(recoveryPath) && <Link to={recoveryPath}>View recovery queue</Link>}
         </section>
       </div>
       {selectedBooking && canOpen(bookingsPath) && (
@@ -323,7 +389,7 @@ export function BusinessHome() {
           canTransition={access.has("bookings.edit")}
           permissionsLoaded={!access.loading && !access.error}
           isLocalVisualFixture={visualFixture}
-          companyTimezone={deck?.companyTimezone}
+          companyTimezone={timeZone}
           onClose={() => setSelectedBooking(null)}
           onMutated={() => {
             setSelectedBooking(null);
@@ -353,21 +419,34 @@ function BookingChart({
   return (
     <figure className="owner-overview-chart">
       <figcaption>
-        Bookings {kind === "bars" && values.length > 5 ? "· Top 5 services" : ""}
+        (Count) Bookings {kind === "bars" && values.length > 5 ? "· Top 5 services" : ""}
       </figcaption>
       {kind === "bars" ? (
-        <ul className="owner-overview-bars">
-          {visible.map(({ name, total }, index) => (
-            <li key={index}>
-              <div className="owner-overview-bar-track">
-                <div className="owner-overview-bar" style={{ height: `${(100 * total) / peak}%` }}>
-                  <span>{total}</span>
+        <div className="owner-overview-bar-plot">
+          <div className="owner-overview-axis" aria-hidden="true">
+            {[4, 3, 2, 1, 0].map((tick) => (
+              <span key={tick}>{tick * step}</span>
+            ))}
+          </div>
+          <ul className="owner-overview-bars">
+            {visible.map(({ name, total }, index) => (
+              <li key={name + index}>
+                <div className="owner-overview-bar-track">
+                  <div
+                    className="owner-overview-bar"
+                    style={{
+                      height: `${(100 * total) / (step * 4)}%`,
+                      opacity: 1 - index * 0.13,
+                    }}
+                  >
+                    <span>{total}</span>
+                  </div>
                 </div>
-              </div>
-              <span>{name}</span>
-            </li>
-          ))}
-        </ul>
+                <span>{name}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : (
         <>
           <svg viewBox="0 0 500 142" aria-hidden="true">
@@ -387,7 +466,11 @@ function BookingChart({
             />
             {[0, Math.floor(visible.length / 2), visible.length - 1].map((index) => (
               <text key={index} x={x(index)} y="136" textAnchor="middle">
-                {visible[index].name.slice(5)}
+                {new Intl.DateTimeFormat(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  timeZone: "UTC",
+                }).format(new Date(`${visible[index].name}T00:00:00Z`))}
               </text>
             ))}
           </svg>

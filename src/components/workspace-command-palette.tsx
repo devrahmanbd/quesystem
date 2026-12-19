@@ -26,9 +26,11 @@ export type { CommandPaletteEntry } from "@/lib/workspace-command-palette";
 export function WorkspaceCommandPalette({
   links,
   stagedLinks,
+  triggerLabel = "Search…",
 }: {
   links: readonly TeamLink[];
   stagedLinks: readonly TeamLink[];
+  triggerLabel?: string;
 }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -119,7 +121,7 @@ export function WorkspaceCommandPalette({
         }}
       >
         <Search size={16} strokeWidth={1.8} aria-hidden="true" />
-        <span>Search…</span>
+        <span>{triggerLabel}</span>
         <kbd>⌘K</kbd>
       </button>
       {open && (

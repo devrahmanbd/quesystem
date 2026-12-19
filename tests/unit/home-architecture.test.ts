@@ -49,7 +49,7 @@ describe("owner Home acceptance", () => {
   });
 
   it("keeps the shared capability-gated booking drawer and role routing", () => {
-    expect(home).toContain("getOwnerDecisionDeck");
+    expect(home).toContain("listBookingsInRange");
     expect(home).toContain("<AppointmentDetailDrawer");
     expect(home).toContain("canOpen(bookingsPath)");
     expect(home).toContain("refreshBookingWorkspaces(queryClient)");
@@ -62,7 +62,7 @@ describe("owner Home acceptance", () => {
     expect(home).toContain('["business-home", "report", days, staffId, locationId]');
     expect(home).toContain("Booking data is unavailable.");
     expect(home).toContain("No bookings in this date range.");
-    expect(reporting).toContain('query.eq("staff_id", data.staffId)');
+    expect(reporting).toContain("query.or(staffAssignmentOrFilter(data.staffId))");
     expect(reporting).toContain('query.eq("location_id", data.locationId)');
     expect(reporting).toContain("count !== rows.length");
   });
