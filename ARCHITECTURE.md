@@ -588,3 +588,448 @@ systems risks QUE does not yet have.
 | Circuit breaker | Partial | Real breaker only for OpenRouter; timeouts uneven; integration circuit state cosmetic |
 | Rate limiter | Partial | App layer mature but DB-backed counters; edge absent; auth guard bypassable direct-to-GoTrue |
 | DB tuning/pooling | Absent | Stock Postgres settings; PostgREST default pool is first ceiling |
+
+---
+
+## 13. Strategic optimization: the DeepSeek philosophy applied to QUE
+
+Added 2026-12-19 at the owner's direction: *"DeepSeek is inspiration,
+don't twist it."* This section takes DeepSeek's actual engineering
+philosophy — as published in the DeepSeek-V2/V3 technical reports and
+their open-source infrastructure releases (FlashMLA, DeepEP, DeepGEMM,
+DualPipe/EPLB, 3FS) — and maps each principle faithfully onto QUE's
+constraints. It does not borrow their vocabulary for decoration; every
+mapping below names the DeepSeek mechanism, the QUE mechanism it implies,
+the expected gain (labelled estimate), the risk/guardrail, and the phase.
+
+### 13.1 What DeepSeek actually did
+
+DeepSeek's constraint was hardware: export-restricted H800 GPUs with
+cut-down interconnect bandwidth, and a budget far below frontier labs.
+Their response was never "buy more." It was, in order:
+
+1. **Attack the memory bottleneck, not the compute.** MLA (Multi-head
+   Latent Attention) compresses each token's keys/values into one small
+   latent vector (512 + 64 values) from which every head reconstructs
+   what it needs on the fly. Result in V2: **93.3% smaller KV cache,
+   5.76× generation throughput** — from storing a compressed
+   representation instead of the full state.
+2. **Sparsity: capacity is not compute.** DeepSeekMoE holds 671B
+   parameters but activates only ~37B per token (8 of 256 routed experts
+   + 1 shared). You pay for what fires, not for what exists.
+3. **Mixed precision with discipline.** FP8 for the bulk of the math,
+   fine-grained per-tile/per-block scaling to handle outliers, and
+   high-precision accumulation exactly where error would compound.
+   Cheap representation everywhere it is safe; precision only where it
+   is load-bearing.
+4. **Overlap everything.** DualPipe interleaves computation and
+   communication from both ends of the pipeline so the interconnect —
+   their scarcest resource — is never waited on idle. Near-zero
+   communication overhead at a ~1:1 compute-to-communication ratio.
+5. **Balance by bias, not by penalty.** Auxiliary-loss-free load
+   balancing nudges a per-expert routing bias up or down based on
+   observed load. No loss term distorting the objective; the system
+   steers itself with a cheap feedback signal.
+6. **Predict ahead, verify cheaply.** Multi-Token Prediction trains the
+   model to draft future tokens; speculative decoding verifies drafts
+   in one pass. Work is done before it is asked for, and checked
+   cheaply when it is.
+7. **Disaggregate phases with different shapes.** Prefill and decode
+   run on separate clusters with different parallelism (EP32 vs EP144)
+   because they are different workloads pretending to be one.
+8. **Redundancy where it is hot.** EPLB replicates the hottest experts
+   (32 redundant experts per deployment unit) and rebalances placement
+   from measured load, so no single GPU waits on a popular expert.
+9. **Go below the framework.** DeepEP (communication), DeepGEMM (~300
+   lines of core logic outperforming expert-tuned kernels), FlashMLA,
+   3FS (a filesystem built to saturate SSD + RDMA bandwidth): when the
+   generic layer wastes the scarce resource, they write the layer.
+10. **One governing metric.** Cost per token. Every design choice is
+    priced against it, and the constraint (interconnect, memory
+    bandwidth) is treated as a design input, not an obstacle.
+
+The philosophy in one sentence: **find the resource that is actually
+scarce, redesign the representation so you need orders of magnitude
+less of it, keep the scarce resource busy by overlapping, and price
+every decision against cost per unit of work.**
+
+### 13.2 QUE's scarce resources (measured, §2–§10)
+
+QUE is not GPU-bound; its scarcities are different but just as concrete:
+
+- **Database round trips.** Booking page 9–10 uncached queries, tenant
+  home 15–18, dashboard Today 30+. PostgREST pool ~10 connections,
+  shared with browsers, is the first ceiling.
+- **One Node process** (~1 core) on **one host** (62 GiB RAM, disk 84%),
+  shared with neighbour products.
+- **Money and development budget.** No cloud budget to speak of; every
+  managed service is a recurring cost and an operational dependency.
+- **But:** the entire production database is **26 MB**. The host has
+  62 GiB of RAM. QUE's whole working set fits in memory roughly
+  **2,400 times over**. That asymmetry — tiny data, huge RAM, scarce
+  round trips — is QUE's version of DeepSeek's H800 interconnect, and
+  the design should be built around it.
+
+Owner decisions already recorded: **off-host backup and another server
+for load balancing are later, post-MVP** (§12 items 1–2 are superseded
+by this decision; revisit at MVP launch / first paying tenants).
+Everything below respects that: same-host second instance stays
+Phase 1; nothing here requires a second server.
+
+### 13.3 The mappings
+
+#### 1. Data hoarding: the in-memory read model (MLA's lesson, inverted)
+
+- **DeepSeek principle:** the KV cache was the bottleneck, so they
+  redesigned what is stored. The general form: *the representation is
+  the optimization.*
+- **QUE mechanism:** invert the usual SaaS shape. The database becomes
+  the durability and WAL layer — the system of record — but **not the
+  read path**. On boot, the app loads the tenant working set into
+  memory as version-stamped snapshots: company config, branches,
+  services, staff + schedules, plans, site settings, and a rolling
+  window of bookings (e.g. −7/+60 days). Reads serve from memory.
+  Writes go to Postgres first (durability), then update the in-memory
+  snapshot and bump its version (write-through). Every snapshot carries
+  a monotonic version per tenant; any read can state which version it
+  saw. Rebuild-on-boot is a full reload (26 MB today; even 100× data
+  is a seconds-scale load). Multi-instance coherence in Phase 1:
+  version checks + Redis pub/sub invalidation, or short-TTL revalidation
+  per tenant — never distributed locking on the read path.
+- **What stays DB-authoritative, non-negotiable:** booking admission
+  (the slot-conflict decision), auth/session validation, payments and
+  ledger writes, anything where two writers must not both win. Memory
+  proposes; the database disposes. Availability *display* can be
+  memory-served; availability *commit* is a DB transaction.
+- **Expected gain (estimate):** booking page 9–10 queries → 0–1;
+  tenant home 15–18 → 0–1; dashboard Today 30+ → 0–2. PostgREST pool
+  pressure collapses; read latency becomes in-process (microseconds to
+  low milliseconds) instead of network + SQL + RLS evaluation per query.
+- **Risk/guardrail:** stale reads. Guarded by version stamps, write-
+  through ordering (DB commit → memory update → response), and a
+  periodic reconciliation sweep comparing snapshot versions/checksums
+  against the DB, alerting on drift. A snapshot that cannot prove
+  freshness degrades to DB reads for that tenant, never to wrong data.
+- **Phase:** 0 (single instance, config/plans/services/staff first),
+  1 (bookings window + multi-instance coherence).
+
+#### 2. The tenant latent (MLA analog proper)
+
+- **DeepSeek principle:** store the compressed latent; reconstruct the
+  full state on demand. 576 values per token instead of ~2M.
+- **QUE mechanism:** define a compact per-tenant latent from which the
+  hot views are reconstructed:
+  - **Availability bitsets:** per staff-day, 96 quarter-hour slots =
+    12 bytes. A 10-staff tenant's full year of availability is
+    ~44 KB. Slot search becomes bit operations over a few cache lines,
+    not SQL over booking rows.
+  - **Dashboard aggregate latents:** per tenant-day counters (booked,
+    confirmed, pending, cancelled, revenue-intent, capacity) maintained
+    incrementally on each booking event; Today view reconstructs from
+    ~30 counters, not 30+ queries.
+  - **Config latent:** services/staff/prices as flat typed arrays, not
+    JSONB documents re-parsed per request.
+  Set a **bytes-per-request budget** per surface (booking page,
+  dashboard, tenant home) the way DeepSeek budgets KV bytes per token,
+  and measure it.
+- **Expected gain (estimate):** availability computation from an RPC
+  round trip to in-process bit ops; dashboard payload and CPU down by
+  an order of magnitude; memory footprint per tenant in kilobytes, so
+  5,000 tenants' latents fit in a few hundred MB worst case.
+- **Risk/guardrail:** latent/DB divergence. Latents are derived state,
+  always rebuildable from the DB; rebuild + checksum verification is a
+  tested code path, not an emergency script.
+- **Phase:** 0–1 (bitsets + counters), budget enforced from Phase 0.
+
+#### 3. Sparsity: activate only what fires (MoE analog)
+
+- **DeepSeek principle:** 671B total, 37B active. Capacity is cheap;
+  activation is what costs.
+- **QUE mechanism:** shared core (booking, calendar, customers — the
+  "shared expert" every tenant uses) plus routed vertical/feature
+  modules (CMS/page builder, agent/MCP, platform control plane,
+  reporting) that load, initialize, and consume resources **only for
+  tenants who have them enabled and only on routes that use them**.
+  Lazy-load route modules; do not hydrate a tenant's CMS/agent/reporting
+  state into memory because they booked a haircut. Per-tenant memory
+  and per-request CPU scale with enabled features, not with the whole
+  product surface. This also formalizes the owner's staging rule:
+  backend-ahead-of-frontend modules exist, but they cost nothing until
+  routed to.
+- **Expected gain (estimate):** smaller resident set, faster boot and
+  rebuild, fewer cache evictions of hot booking data by cold modules.
+- **Risk/guardrail:** routing bugs exposing disabled features — the
+  lifecycle gate and permissions already enforce this server-side;
+  sparsity must never become the security boundary.
+- **Phase:** 0 (lazy routes), 1 (per-tenant feature-scoped snapshots).
+
+#### 4. Mixed precision: right-size every representation (FP8 analog)
+
+- **DeepSeek principle:** FP8 bulk, fine-grained scaling, FP32
+  accumulation where error compounds.
+- **QUE mechanism:** audit hot-path types the way they audited number
+  formats. Times as integer minutes since midnight (or epoch minutes),
+  money as integer cents, durations as small ints, status as small
+  enums, tenant/staff/service references as compact integer ids on hot
+  paths instead of UUID text, no JSONB on anything read per-request.
+  Partial and covering indexes sized to the actual query, not the
+  table. **High precision retained exactly where load-bearing:** money
+  arithmetic, identity, timestamps of record, audit trail — the FP32
+  accumulation points.
+- **Expected gain (estimate):** smaller rows → more of the working set
+  in Postgres shared buffers and CPU cache; smaller payloads → less
+  serialization CPU in the single Node process; index scans touching
+  fewer pages.
+- **Risk/guardrail:** type migrations are schema changes — batched,
+  rehearsed, and only where measurement shows the column is hot. Never
+  lossy-convert anything financial or evidentiary.
+- **Phase:** 0 (new code + payload trimming), 1–2 (column migrations
+  where justified).
+
+#### 5. Overlap: never wait idle on the scarce resource (DualPipe analog)
+
+- **DeepSeek principle:** compute and communication proceed
+  simultaneously; the interconnect is never the reason a GPU idles.
+- **QUE mechanism:** the scarce resource is round trips and the single
+  core. (a) Independent fetches in a request run concurrently, never
+  sequentially awaited — the audit's sequential chains (create booking
+  10–15 sequential steps) are pipeline bubbles. (b) Stream SSR: shell
+  and static regions flush while data regions resolve. (c) Prefetch
+  the next likely screen's latent while the user reads the current
+  one. (d) Reminder/notification dispatch as dual-lane: lane A sends
+  while lane B prepares the next batch, bounded-parallel instead of
+  today's sequential sweep. (e) Cache warming overlaps with boot
+  instead of blocking first requests.
+- **Expected gain (estimate):** create-booking and dashboard latency
+  down by the sum of the sequential waits removed; reminder sweep
+  wall-clock down roughly by the parallelism factor, bounded by
+  provider rate limits.
+- **Risk/guardrail:** unbounded parallelism stampedes the ~10-connection
+  pool. Overlap is budgeted per lane (§13.3.8); concurrency limits are
+  part of the design, not an afterthought.
+- **Phase:** 0.
+
+#### 6. Balance by bias, not by penalty (auxiliary-loss-free analog)
+
+- **DeepSeek principle:** steer load with a cheap feedback bias; never
+  distort the main objective to achieve balance.
+- **QUE mechanism:** apply bias nudges where QUE currently would reach
+  for hard rules: staff assignment (bias toward less-loaded staff
+  without overriding customer choice), waitlist offers (bias by wait
+  time and fill probability, not rigid FIFO that leaves slots empty),
+  request load-shedding (bias admission probability by lane priority
+  under pressure instead of hard 429 cliffs), cache eviction (bias
+  retention toward tenants with measured traffic). Each bias is a
+  small, observable, tunable number with a feedback loop — the EPLB
+  pattern of rebalancing from measured load.
+- **Expected gain (estimate):** fuller calendars (the product promise)
+  and smoother degradation, without correctness rules being bent.
+- **Risk/guardrail:** bias must never override consent, fairness
+  commitments, or paid entitlements; every bias decision is logged and
+  explainable ("offered to X because wait-time bias"), or it does not
+  ship.
+- **Phase:** 1 (waitlist/staff), 0 (load-shed bias at the edge).
+
+#### 7. Speculation: draft ahead, verify cheaply (MTP analog)
+
+- **DeepSeek principle:** predict future tokens during training;
+  speculative decoding drafts cheaply and verifies in one pass.
+- **QUE mechanism:** precompute what tomorrow will ask for, during
+  tonight's idle cycles: tomorrow's dashboard aggregates, likely slot
+  grids for the next 14 days per tenant, reminder payloads rendered
+  ahead of send time, marketing/tenant pages pre-rendered on config
+  change rather than on first visitor. Verification is a version check:
+  if the tenant snapshot version hasn't moved, the draft is served;
+  if it has, recompute only the delta. Idle CPU on a 62 GiB host is
+  free; peak-hour round trips are not.
+- **Expected gain (estimate):** morning dashboard and first-visitor
+  latency approach static-file speed; peak load flattened into idle
+  windows.
+- **Risk/guardrail:** speculative work is always droppable — lowest
+  priority lane, cancelled under load, never allowed to delay a real
+  booking. Stale drafts are detected by version, never served blind.
+- **Phase:** 1 (needs the snapshot/version machinery from §13.3.1).
+
+#### 8. Disaggregate the lanes (prefill/decode analog)
+
+- **DeepSeek principle:** prefill and decode are different workloads;
+  they get different clusters and different parallelism.
+- **QUE mechanism:** three lanes with separate concurrency and pool
+  budgets, even on one host: **public read lane** (booking pages,
+  marketing, tenant sites — cacheable, high volume, sheddable),
+  **booking write lane** (admission, confirm/decline, payments —
+  low volume, never shedded, reserved pool connections), **background
+  lane** (reminders, sweeps, speculation, exports — bounded, pausable).
+  A marketing traffic spike or a reminder storm must be physically
+  unable to starve booking admission of connections or CPU. This is
+  bulkheading with DeepSeek's reasoning: different shapes, different
+  budgets.
+- **Expected gain (estimate):** tail latency of the write lane becomes
+  independent of read/background load; capacity planning per lane
+  instead of one blended average.
+- **Risk/guardrail:** lane budgets are enforced (semaphores, pool
+  partitions), not advisory; misclassification of a route is a review
+  checklist item.
+- **Phase:** 0 (budgets in-process), 1 (separate worker process for
+  background lane).
+
+#### 9. Redundancy where it is hot (EPLB analog)
+
+- **DeepSeek principle:** replicate hot experts; rebalance placement
+  from measured load so popularity never creates a queue.
+- **QUE mechanism:** when the second same-host instance lands
+  (Phase 1), hot tenant snapshots are replicated to both instances
+  (they are kilobytes — replication is nearly free), cold tenants live
+  on one. Hot-slot contention (many customers chasing one Saturday
+  slot) is handled by the admission design in §13.3.11, not by hoping.
+  Placement/rebalancing decisions come from measured per-tenant
+  traffic, reviewed like EPLB's load statistics.
+- **Expected gain (estimate):** no single instance becomes the hot
+  tenant's bottleneck; instance loss degrades to cache-miss, not outage,
+  for replicated tenants.
+- **Risk/guardrail:** replication is of derived snapshots only; the DB
+  remains the single writer of record, so there is no split-brain
+  write problem to solve.
+- **Phase:** 1. (Second *server* remains post-MVP per owner decision;
+  this is same-host redundancy.)
+
+#### 10. Go below the framework where it wastes the scarce resource
+
+- **DeepSeek principle:** DeepEP/DeepGEMM/FlashMLA/3FS — when the
+  generic layer burns the bottleneck resource, write the layer
+  (DeepGEMM's core is ~300 lines).
+- **QUE mechanism, in order of waste:** (a) server-side data access
+  goes direct to Postgres over loopback with prepared statements
+  instead of hairpinning through the public hostname → Kong →
+  PostgREST for every query; PostgREST remains for browser/RLS paths
+  where it earns its keep. (b) One-RPC round trips for composite reads
+  that remain DB-bound — the slots RPC (1 query, best in audit) is the
+  template. (c) OpenResty edge logic for what the edge does cheapest:
+  proxy cache, limit_req, tenant-host routing, static tenant pages.
+  (d) Compact payloads on hot paths (latent-derived, §13.3.2) instead
+  of ORM-shaped JSON. Each bypass is small, owned, and measured —
+  300-line kernels, not a rewrite.
+- **Expected gain (estimate):** removes per-query HTTP/Kong/PostgREST
+  overhead from the server path; pool ceiling rises because server
+  traffic stops competing with browsers for the same ~10 connections.
+- **Risk/guardrail:** bypassing PostgREST bypasses its RLS enforcement
+  on that path — direct-PG code must carry explicit tenant scoping and
+  is held to the WS12 rule (authorization inside the protected
+  boundary). Any path that cannot prove tenant isolation stays on
+  PostgREST.
+- **Phase:** 0 (loopback + prepared statements), 1 (RPC consolidation).
+
+#### 11. Race conditions: serialize the decision, not the system
+
+- **DeepSeek principle:** correctness under massive parallelism comes
+  from designing the synchronization, not from locking everything —
+  deterministic reduction order, exactness gates.
+- **QUE mechanism:** the only truly contended decision is slot
+  admission. Design: (a) **single-writer actor per tenant** in-process
+  serializes booking mutations for that tenant (a promise chain /
+  mailbox — no locks, no contention between tenants); (b) admission
+  itself is a DB transaction with a uniqueness/exclusion constraint as
+  the final arbiter — the actor makes conflicts rare, the constraint
+  makes double-booking impossible; (c) **CAS versions** on booking
+  state transitions (confirm/decline/cancel carry expected version;
+  stale actors fail loudly, never overwrite); (d) **idempotency keys**
+  on every mutating API so retries are free; (e) advisory locks only
+  for cross-instance coordination in Phase 1, scoped per tenant, held
+  for milliseconds. Proof sketch: two concurrent admissions for one
+  slot either serialize in the tenant actor (second sees the first's
+  committed state) or race to the DB constraint (exactly one commits);
+  there is no interleaving in which both commit, and no path that
+  confirms a booking whose version has moved.
+- **Expected gain (estimate):** double-booking eliminated by
+  construction rather than by testing; contention cost paid only by
+  the contended tenant, never globally.
+- **Risk/guardrail:** actor mailbox must be bounded with backpressure
+  (§13.3.12); a wedged tenant actor must be detectable and restartable
+  without affecting other tenants.
+- **Phase:** 0 (actor + CAS + idempotency audit), 1 (cross-instance).
+
+#### 12. Throughput: batch, coalesce, backpressure
+
+- **DeepSeek principle:** batch size is throughput — EP exists to make
+  batches large enough for the hardware; communication is coalesced
+  and overlapped.
+- **QUE mechanism:** group-commit booking-adjacent writes where
+  semantics allow (audit/telemetry/notification rows batched per
+  tick); coalesce notifications per tenant-window instead of one send
+  per event; multiplex DB access through the prepared-statement pool
+  (§13.3.10); explicit backpressure everywhere a queue exists — bounded
+  queues, shed-speculation-first, then shed-reads, never shed writes.
+  Rate-limit counters move in-memory (Phase 0) / Redis (Phase 1) so
+  limiting stops writing to the primary DB it protects.
+- **Expected gain (estimate):** write amplification and per-event
+  overhead down; the primary DB's write load becomes proportional to
+  bookings, not to bookkeeping about bookings.
+- **Risk/guardrail:** batching never delays anything a customer is
+  waiting on; group-commit windows are milliseconds and stated per
+  table; audit records are batched, never dropped.
+- **Phase:** 0–1.
+
+#### 13. Governing metrics: cost per booking (cost-per-token analog)
+
+- **DeepSeek principle:** one metric prices every decision; identify
+  the roofline — the actual bottleneck — before optimizing anything.
+- **QUE mechanism:** adopt and instrument, per surface: **queries per
+  request, bytes per request, p95 latency budget, and cost per
+  booking** (host cost ÷ attended bookings). Every optimization PR
+  states which metric it moves and by how much, measured before/after
+  — the exactness-gate discipline. Roofline check before each phase:
+  is the binding constraint round trips, pool size, single-core CPU,
+  disk, or provider rate limits? Optimize that one; the rest is
+  decoration. This is also the trigger discipline for Phase 2 and for
+  revisiting the post-MVP items: second server and off-host backup
+  return to the table when measured metrics — not anxiety — say so,
+  with MVP launch as the scheduled review point.
+- **Expected gain:** prevents the classic failure of optimizing what
+  is visible instead of what is binding; makes "insane optimization"
+  auditable instead of vibes.
+- **Risk/guardrail:** metrics must come from production telemetry, not
+  fixtures; a metric that cannot be measured does not gate anything.
+- **Phase:** 0, continuous.
+
+### 13.4 What this philosophy forbids for QUE
+
+Faithfulness cuts both ways. DeepSeek's approach also says no:
+
+- **No buying the bottleneck away** before redesigning the
+  representation — no bigger host, no managed Redis/Kafka/Elasticsearch
+  bill, while 26 MB of data is being re-queried 30 times per page.
+- **No generic scale-out theatre:** Kubernetes, microservices,
+  sharding, per-tenant databases — §11's deferrals stand, now with a
+  stronger reason: they spend the scarce budget on coordination QUE
+  does not need at 2,400× memory headroom.
+- **No precision where it doesn't compound, no approximation where it
+  does:** availability display may be seconds-stale; admission,
+  money, and audit may not be approximate at all.
+- **No framework loyalty:** if PostgREST/ORM/queue-library overhead is
+  the measured bottleneck on a path, that path gets a small owned
+  layer — and if it isn't, the framework stays.
+- **No optimization without the metric:** unmeasured "performance
+  work" is how dead caches and unwired queues (§5–§6) happened.
+  Wire it, measure it, or remove it.
+
+### 13.5 Revised phase summary (supersedes §11 ordering where they differ)
+
+- **Phase 0 (days, no new infra):** in-memory read model for
+  config/plans/services/staff; availability bitsets; lane budgets;
+  overlap fixes (parallel fetches, streaming, dual-lane reminders);
+  loopback direct-PG prepared statements; edge cache/limits/keepalive;
+  Postgres + PostgREST pool tuning; tenant-actor + CAS + idempotency
+  audit; metrics instrumentation (queries/bytes/p95 per surface);
+  disk hygiene.
+- **Phase 1 (weeks, same host):** bookings-window snapshots +
+  coherence; second app instance with hot-tenant snapshot replication;
+  QUE-owned Redis (rate-limit counters, invalidation pub/sub);
+  durable outbox + background-lane worker; speculation jobs;
+  dashboard latent consolidation; bias-based waitlist/staff balancing.
+- **Phase 2 (metric-triggered):** read replica, partitioning +
+  retention, CDN.
+- **Post-MVP (owner decision 2026-12-19):** off-host backup + PITR,
+  second server for load balancing/failover. Risks accepted until
+  then, stated plainly in issue #93: same-disk backups, RPO ~24 h,
+  single-host blast radius. Review trigger: MVP launch / first paying
+  tenants, or earlier if §13.3.13 metrics demand it.
