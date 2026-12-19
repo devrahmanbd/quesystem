@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { AppointmentDetailDrawer } from "@/components/decision-deck";
-import { RefreshCcw } from "@/components/icons";
+import { ChevronDown, RefreshCcw } from "@/components/icons";
 import { listBookingsInRange } from "@/lib/bookings.functions";
 import { getRecoveryQueue } from "@/lib/recovery-queue.functions";
 import { downloadCsv } from "@/lib/download-csv";
@@ -204,7 +204,11 @@ export function BusinessHome() {
                 if (showWorkspaceRecovery) void recovery.refetch();
               }}
             >
-              {refreshed ? `Refreshed at ${refreshed}` : "Refresh bookings"}
+              {refreshed
+                ? clock - report.dataUpdatedAt < 60_000
+                  ? "Refreshed just now"
+                  : `Refreshed at ${refreshed}`
+                : "Refresh bookings"}
               <RefreshCcw size={13} aria-hidden="true" />
             </button>
           </div>
@@ -231,13 +235,38 @@ export function BusinessHome() {
                 New booking
               </Link>
             )}
+            {canOpen("/dashboard/reports") && (
+              <details className="owner-overview-menu">
+                <summary aria-label="Dashboard options">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="6" r="1" />
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="12" cy="18" r="1" />
+                  </svg>
+                </summary>
+                <Link to="/dashboard/reports">Booking reports</Link>
+              </details>
+            )}
           </div>
         </div>
         <div className="owner-overview-filters" role="group" aria-label="Booking analytics filters">
           <span className="owner-overview-filter-caption">Quick filters</span>
           <label>
-            Staff
-            <select value={staffId} onChange={(event) => setStaffId(event.target.value)}>
+            <span aria-hidden="true">Staff</span>
+            <ChevronDown size={12} strokeWidth={1.4} aria-hidden="true" />
+            <select
+              aria-label="Staff"
+              value={staffId}
+              onChange={(event) => setStaffId(event.target.value)}
+            >
               <option value="">All staff</option>
               {report.data?.staff.map((staff) => (
                 <option key={staff.id} value={staff.id}>
@@ -247,8 +276,10 @@ export function BusinessHome() {
             </select>
           </label>
           <label>
-            Date range
+            <span aria-hidden="true">Date range</span>
+            <ChevronDown size={12} strokeWidth={1.4} aria-hidden="true" />
             <select
+              aria-label="Date range"
               value={days}
               onChange={(event) => setDays(event.target.value === "30" ? 30 : 7)}
             >
@@ -257,8 +288,13 @@ export function BusinessHome() {
             </select>
           </label>
           <label>
-            Location
-            <select value={locationId} onChange={(event) => setLocationId(event.target.value)}>
+            <span aria-hidden="true">Location</span>
+            <ChevronDown size={12} strokeWidth={1.4} aria-hidden="true" />
+            <select
+              aria-label="Location"
+              value={locationId}
+              onChange={(event) => setLocationId(event.target.value)}
+            >
               <option value="">All locations</option>
               {report.data?.locations.map((location) => (
                 <option key={location.id} value={location.id}>
@@ -267,11 +303,21 @@ export function BusinessHome() {
               ))}
             </select>
           </label>
+          <details className="owner-overview-menu owner-overview-metrics-menu">
+            <summary>
+              Metrics <ChevronDown size={12} strokeWidth={1.4} aria-hidden="true" />
+            </summary>
+            <div>
+              <a href="#owner-today-bookings">Today’s bookings</a>
+              <a href="#owner-booking-services">Bookings by service</a>
+              <a href="#owner-booking-trend">Bookings over time</a>
+            </div>
+          </details>
         </div>
       </header>
 
       <div className="owner-overview-metrics">
-        <section className="owner-overview-card owner-overview-kpi">
+        <section id="owner-today-bookings" className="owner-overview-card owner-overview-kpi">
           <h2>
             Today’s bookings
             <OverviewInfo />
@@ -309,7 +355,10 @@ export function BusinessHome() {
             reportStatus
           )}
         </section>
-        <section className="owner-overview-card owner-overview-services">
+        <section
+          id="owner-booking-services"
+          className="owner-overview-card owner-overview-services"
+        >
           <h2>
             Bookings by service
             <OverviewInfo />
@@ -326,7 +375,7 @@ export function BusinessHome() {
             reportStatus
           )}
         </section>
-        <section className="owner-overview-card owner-overview-trend">
+        <section id="owner-booking-trend" className="owner-overview-card owner-overview-trend">
           <h2>
             Bookings over time
             <OverviewInfo />
@@ -512,7 +561,7 @@ function BookingChart({
   values: { name: string; total: number }[];
   kind: "bars" | "line";
 }) {
-  const visible = kind === "bars" ? values.slice(0, 5) : values;
+  const visible = kind === "bars" ? values.slice(0, 4) : values;
   const peak = Math.max(0, ...visible.map(({ total }) => total));
   if (!peak) return <p className="owner-overview-empty">No bookings in this date range.</p>;
 
@@ -523,7 +572,7 @@ function BookingChart({
   return (
     <figure className="owner-overview-chart">
       <figcaption>
-        (Count) Bookings {kind === "bars" && values.length > 5 ? "· Top 5 services" : ""}
+        (Count) Bookings {kind === "bars" && values.length > 4 ? "· Top 4 services" : ""}
       </figcaption>
       {kind === "bars" ? (
         <div className="owner-overview-bar-plot">
@@ -540,7 +589,7 @@ function BookingChart({
                     className="owner-overview-bar"
                     style={{
                       height: `${(100 * total) / (step * 4)}%`,
-                      opacity: 1 - index * 0.13,
+                      opacity: 1 - index * 0.17,
                     }}
                   >
                     <span>{total}</span>
@@ -564,9 +613,15 @@ function BookingChart({
             ))}
             <polyline
               fill="none"
-              stroke="#10676c"
+              stroke="#0e6367"
               strokeWidth="2.5"
               points={visible.map(({ total }, index) => `${x(index)},${y(total)}`).join(" ")}
+            />
+            <circle
+              cx={x(visible.length - 1)}
+              cy={y(visible[visible.length - 1].total)}
+              r="3"
+              fill="#0e6367"
             />
             {[0, Math.floor(visible.length / 2), visible.length - 1].map((index) => (
               <text key={index} x={x(index)} y="136" textAnchor="middle">

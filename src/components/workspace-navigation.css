@@ -873,10 +873,18 @@
   }
 }
 
+@font-face {
+  font-family: "Owner Stitch Inter";
+  src: url("/fonts/inter-owner.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 /* Owner Stitch frame. Scoped outside the legacy role variants, including the
    portal sheet, so access resolution and page-level CSS cannot swap palettes. */
 .que-workspace.que-workspace--mineral.que-stitch-navigation.que-owner-shell,
 .workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet {
+  --que-font-body: "Owner Stitch Inter", Inter, system-ui, sans-serif;
   --shell-bg: #34363b;
   --shell-elevated: #3e4147;
   --shell-text: #e5e7eb;
@@ -1312,4 +1320,9 @@
 
 .que-owner-shell .owner-notifications__panel {
   background: var(--shell-bg);
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell,
+#workspace-sidebar-v2-mobile.que-owner-shell-sheet {
+  font-family: var(--que-font-body);
 }
