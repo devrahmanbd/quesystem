@@ -70,7 +70,11 @@ export const DOC_GROUPS: DocGroup[] = [
 ];
 
 /* ------------------------------------------------------------- pages data */
-/* Content below was written against verified implementation only. */
+/* Beta status (2026-12-19): email is the only notification channel that
+   can be enabled (SMS/WhatsApp/Telegram/Discord off, beta v2); payments
+   and deposits are deferred; API v1/SDK are retired/unpublished;
+   outbound webhook delivery is not enabled. Pages below state that
+   where the capability is described. */
 
 export const DOC_PAGES: DocPage[] = [
   // ============================== GET STARTED ==============================
@@ -94,11 +98,11 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "QUE organizes service businesses around the booking. Every part of the product — services, availability, staff, resources, reminders, payments, webhooks, and the public booking surface — exists to make one thing dependable: a customer arriving at the right time, with the right person and room, without anyone having to chase it down manually.",
+        text: "QUE organizes service businesses around the booking. In beta, the product is the booking core — services, availability, staff, branches, the public booking page, the waitlist, and email notifications — so a customer can book a real available time and the business can run its day from one workspace. Payments, SMS/WhatsApp messaging, and a public API are not part of beta.",
       },
       {
         kind: "p",
-        text: "This documentation is task-oriented. Each page explains one behavior end to end: what it does, how to configure it, what to expect, and what to check when it does not behave. Every capability documented here was verified against the running product implementation. Features that are planned but not shipped are not listed as available.",
+        text: "This documentation is task-oriented. Each page explains one behavior end to end: what it does, how to configure it, what to expect, and what to check when it does not behave. Where a capability is deferred or off in beta — payments, SMS/WhatsApp channels, outbound webhooks, the public API — the page says so instead of describing it as available.",
       },
       {
         kind: "h3",
@@ -158,11 +162,11 @@ export const DOC_PAGES: DocPage[] = [
             "Booking operations",
           ],
           ["Availability", "Computed from services, staff, resources, overrides", "Availability"],
-          ["Reminders", "SMS, WhatsApp, email waves with retry and rate protection", "Reminders"],
+          ["Reminders", "Email reminders in beta; SMS/WhatsApp channels are off until beta v2", "Reminders"],
           ["Automation", "Triggered messages relative to booking start", "Workflows"],
           ["Calendar", "Google Calendar sync and read-only external feeds", "Calendar sync"],
-          ["Payments", "Hosted checkout with Stripe, PayPal, 2Checkout, Authorize.Net", "Payments"],
-          ["Webhooks", "Outbound event delivery plus inbound Stripe and alert sinks", "Webhooks"],
+          ["Payments", "Deferred in beta — no checkout, deposits, or card holds yet", "Payments"],
+          ["Webhooks", "Registration only in beta — outbound delivery is not enabled", "Webhooks"],
           ["Domains", "Custom tenant domains with DNS verification", "Domains"],
           [
             "Self-hosting",
@@ -174,8 +178,8 @@ export const DOC_PAGES: DocPage[] = [
       {
         kind: "callout",
         tone: "good",
-        title: "Verified against the product",
-        text: "This documentation describes the QUE that actually exists. Field names, state values, header names, and endpoint behaviors below were copied from the implementation, not from a roadmap. If something here does not match your deployment, that mismatch is a defect worth reporting.",
+        title: "Beta status, stated plainly",
+        text: "QUE is in beta. This documentation describes what exists today and names what does not: no payments or deposits, no SMS/WhatsApp delivery, no outbound webhook delivery, and no public API or SDK. If something here does not match the product, that mismatch is a defect worth reporting.",
       },
     ],
     related: [
@@ -212,7 +216,7 @@ export const DOC_PAGES: DocPage[] = [
           {
             goal: "Access your team workspace with an account that holds staff or owner rights.",
             action:
-              "Open /auth and sign in with Google, Microsoft, or email. The dashboard shell you land in is filtered to the capabilities your app_role (owner or staff) allows.",
+              "Open /auth and sign in with your email and password. Google and phone sign-in are not enabled in beta. The workspace you land in is filtered to the capabilities your role (owner, manager, or staff) allows.",
             result:
               "You see the team dashboard with navigation for services, staff, bookings, and settings — items your role cannot use are not shown.",
           },
@@ -320,7 +324,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "With one service verified, extend deliberately: add a second service with different constraints, configure reminder messages with your own templates, connect Google Calendar so staff schedules reflect external commitments, and wire one outbound webhook to the tool your team lives in. Each of those tasks is documented in its own page under Operations and Customization.",
+        text: "With one service taking bookings, extend deliberately: add a second service, set staff availability per branch, and connect a staff Google or Microsoft calendar so external commitments block availability. Each of those tasks is documented in its own page under Operations and Customization.",
       },
     ],
     related: [
@@ -1076,7 +1080,7 @@ export const DOC_PAGES: DocPage[] = [
     group: "core",
     slug: "notifications",
     title: "Notifications & Templates",
-    lede: "Four verified events (confirmed, reminder, cancelled, staff notify) delivered over email, SMS, and WhatsApp, with per-template control and a delivery log.",
+    lede: "Notification events and their recorded states. In beta, email is the only channel that can be enabled; SMS, WhatsApp, Telegram, and Discord are off, so messages on those channels are recorded as suppressed, never sent.",
     updated: "August 2026",
     owner: "QUE Product and Engineering",
     seo: {
@@ -1092,7 +1096,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "The notification system dispatches on four verified event keys: booking_confirmed, booking_reminder, booking_cancelled, and staff_notify. Delivery runs over three channels: email, SMS, and WhatsApp. Each event's template set is editable per tenant, so businesses control the voice of their own messages without touching code.",
+        text: "Notification intents are recorded for booking events with a status — pending, sent, failed, suppressed, or cancelled — so operators can see exactly what happened. A channel only sends when the platform switch for it is on and a provider is configured. In beta v1 that can only be email; SMS, WhatsApp, Telegram, and Discord switches are off, so those intents end suppressed with a clear reason and make no network call.",
       },
       {
         kind: "h3",
@@ -1101,13 +1105,13 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "Notification dispatch is best-effort and never throws back to the caller: the booking creation that triggered it completes regardless of whether a message could be sent. Failures are recorded in the per-tenant notification log, where operators can see which messages did not deliver and why. The reminder orchestration layer adds rate protection (a per-minute SMS cap) and bounded retries with declared attempt limits.",
+        text: "Notification dispatch is best-effort and never throws back to the caller: the booking creation that triggered it completes regardless of whether a message could be sent. Queued is not sent, and suppressed is not delivered — the recorded status is the truth, and the workspace communications view shows it per message.",
       },
       {
         kind: "callout",
         tone: "warn",
-        title: "Delivery is provider-dependent",
-        text: "QUE sends; carriers and providers deliver. A message leaving QUE is not the same as a message arriving on a phone. Template, channel, and retry behavior are documented here — carrier delivery rates and settlement are the provider's domain.",
+        title: "Queued is not delivered",
+        text: "An offer or reminder being recorded does not mean the customer received anything. Only a status of sent means a provider accepted the message; pending means queued, and suppressed means the channel is off or not configured.",
       },
     ],
     related: [
@@ -1247,7 +1251,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "Reminder recipients can be the customer, the appointee, or an employee. Channels include SMS, WhatsApp, email, voice, and in-app notification, with the tenant's enabled channels controlling what actually delivers. Customers who have opted out of SMS reminders are skipped for SMS waves (the booking_created wave is exempt, since it carries the confirmation itself).",
+        text: "Reminder recipients can be the customer or staff. In beta, email is the only channel that can deliver; there are no voice reminders, and SMS/WhatsApp reminders are off until beta v2, so those intents are recorded as suppressed rather than sent.",
       },
       {
         kind: "h3",
@@ -1256,7 +1260,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "The dispatcher enforces a per-minute SMS cap and retries failed sends up to a declared attempt limit before marking a message failed. Every planned reminder carries a status — pending, sent, failed, suppressed, or cancelled — so operators can see exactly what happened to each message rather than guessing.",
+        text: "Every planned reminder carries a status — pending, sent, failed, suppressed, or cancelled — so operators can see exactly what happened to each message rather than guessing. Only failed provider attempts are retried; suppressed messages are terminal.",
       },
       {
         kind: "callout",
@@ -1318,47 +1322,47 @@ export const DOC_PAGES: DocPage[] = [
     group: "operations",
     slug: "payments",
     title: "Payments",
-    lede: "Hosted checkout through the tenant's connected provider — Stripe, PayPal, 2Checkout, or Authorize.Net — with webhook reconciliation.",
+    lede: "Payments and deposits are deferred in beta. QUE does not charge customers, take deposits, or place card holds today.",
     updated: "August 2026",
     owner: "QUE Product and Engineering",
     seo: {
       title: "Payments — QUE Documentation",
       description:
-        "Payment providers, hosted checkout sessions, payment status, and webhook reconciliation.",
+        "Payments status in beta: deferred — no checkout, deposits, or card holds.",
     },
     blocks: [
       {
         kind: "h3",
         id: "providers",
-        text: "Supported providers",
+        text: "Status in beta",
       },
       {
         kind: "p",
-        text: "A tenant connects provider accounts for Stripe, PayPal, 2Checkout, or Authorize.Net. The tenant's default provider is used for checkout unless a specific provider is requested. Manual payment recording (cash, card-on-site) is also supported through the payment status flow. Provider choice is a tenant setting, not a platform mandate.",
+        text: "There is no live payment provider in beta. The payments workspace lists any stored payment-account details, but connect and onboarding actions are disabled and no charge, deposit, refund, or card hold can run. Bookings are taken without payment through QUE; settle payment outside QUE if your business needs it.",
       },
       {
         kind: "h3",
         id: "checkout-flow",
-        text: "The checkout flow",
+        text: "What this means for bookings",
       },
       {
         kind: "p",
-        text: "When a booking requires payment, QUE creates a hosted checkout session through the tenant's connected provider account and returns a checkout URL. The customer completes payment on the provider's hosted surface; on return, the booking's payment status is pending with the provider's session reference stored on the booking. The inbound Stripe webhook then updates payment_status as the provider reports settlement — paid, failed, or otherwise — so the booking record always reflects what the provider actually returned.",
+        text: "A booking never waits on a QUE checkout in beta, and QUE never claims a deposit protects a slot. If a service price is shown on the booking page, it is information for the customer, not a charge. QUE pricing is a predictable subscription with no booking take-rate and no commission on a business's own customers.",
       },
       {
         kind: "h3",
         id: "webhook-verification",
-        text: "Webhook verification",
+        text: "When payments arrive",
       },
       {
         kind: "p",
-        text: "The inbound Stripe endpoint verifies the stripe-signature header against the platform webhook secret configured in the server environment (`STRIPE_WEBHOOK_SECRET`) before applying any update, refuses requests without a signature, and reports an unavailable state if the webhook secret is not configured. Unsigned or unverifiable payloads are never applied to booking state. There is no per-tenant webhook secret: Stripe reads the single platform secret from the environment, never a value stored per business.",
+        text: "Deposits and card-on-file are planned to support the confirm/remind/attend loop, but they ship only when the full path — provider connection, checkout, webhook reconciliation, refunds — is proven end to end. Until then this page will keep saying deferred rather than describing a checkout that cannot complete.",
       },
       {
         kind: "callout",
         tone: "warn",
-        title: "Provider boundaries",
-        text: "QUE describes the application boundary and configured integration behavior. It cannot promise provider uptime, payment settlement, or account approval — those are the provider's domain. If settlement is disputed, reconcile from the booking's stored provider reference, not from the dashboard summary.",
+        title: "No silent charging",
+        text: "If any QUE surface ever implies a customer was charged while payments are deferred, that is a defect. The recorded booking state — not a marketing claim — is the source of truth.",
       },
     ],
     related: [
@@ -1513,70 +1517,69 @@ export const DOC_PAGES: DocPage[] = [
     group: "customization",
     slug: "embeds",
     title: "Embeds",
-    lede: "Put QUE booking anywhere with the embed script: inline mount, popup, or floating button — with color, label, and prefill control.",
+    lede: "Embed the booking page on your own site through a governed publication created in the workspace. Legacy slug-based embed scripts are retired.",
     updated: "August 2026",
     owner: "QUE Product and Engineering",
     seo: {
       title: "Embeds — QUE Documentation",
       description:
-        "The /api/public/embed/{slug}.js script: inline, popup, and floating modes, prefill, and mounting.",
+        "Governed booking embed publications: create one in the workspace, allow your site origin, and use the snippet it gives you.",
     },
     blocks: [
       {
         kind: "h3",
         id: "embed-script",
-        text: "The embed script",
+        text: "Governed publications",
       },
       {
         kind: "p",
-        text: "QUE serves a per-tenant booking widget as a plain JavaScript file. The script URL is formed from the tenant's slug and accepts configuration through query parameters.",
+        text: "An embed is a governed publication: in the workspace Embed settings you create a publication, allow the exact origin of the site that will host it, and copy the snippet QUE generates for that publication. The snippet loads the governed loader with the publication identity; the framed booking page only serves origins the publication allows, and revoking the publication stops the embed.",
       },
       {
         kind: "code",
         lang: "html",
         title: "Embedding the booker",
-        code: `<script src="/api/public/embed/your-slug.js?mode=inline&color=%23d2ff3f&label=Book%20now"></script>
-
-<!-- Mount points (mode=inline) -->
-<div data-que-booking="your-slug"></div>
-
-<!-- Popup trigger (mode=popup) -->
-<button data-que-popup="your-slug">Book an appointment</button>`,
+        code: `<!-- Copy the exact snippet from Workspace → Embed for your publication.
+     It references your booking slug and publication id, for example: -->
+<script src="https://que.qubickle.com/embed/que-embed/v2?booking=your-slug&publication=YOUR-PUBLICATION-ID"></script>`,
       },
       {
         kind: "h3",
         id: "modes",
-        text: "The three modes",
+        text: "What is retired",
       },
       {
         kind: "table",
         head: ["Mode", "Behavior"],
         rows: [
           [
-            "inline",
-            "Automatically mounts an iframe into any element with data-que-booking matching the slug (default)",
+            "Legacy v1 script",
+            "Retired (HTTP 410). Slug-only loaders had no publication identity or origin authority.",
           ],
           [
-            "popup",
-            "Exposes window.QueBooking.open(); attach to any element with data-que-popup matching the slug",
+            "Governed publication",
+            "Current path: workspace-created publication, allowed origins, revocable snippet.",
           ],
-          ["floating", "Renders a fixed bottom-right button that opens the booking popup"],
+          [
+            "Booking page link",
+            "Always available: link customers straight to your public booking page.",
+          ],
         ],
       },
       {
         kind: "h3",
         id: "parameters",
-        text: "Parameters and validation",
+        text: "Origins and revocation",
       },
       {
         kind: "p",
-        text: "The script accepts color (branded button/widget color), label (call-to-action text), and prefill — a JSON-encoded parameter forwarded into the iframe so a host page can pre-select service or time context. The slug is validated against the published tenant before any JavaScript is emitted: an unknown or malformed slug returns a no-op response rather than an error page. Embedding runs inside an iframe, so the host page's styles cannot bleed into the booker and the booker cannot reach the host's DOM.",
+        text: "Only origins allowed on the publication can frame the booking page; changing the allowed origin or revoking the publication takes effect for new loads. Embedding runs inside an iframe, so the host page's styles cannot bleed into the booker and the booker cannot reach the host page DOM.",
       },
       {
         kind: "callout",
         tone: "info",
         title: "Same product, any surface",
-        text: "The embedded booker is the same public booking surface, not a reduced copy. Availability computation, forms, reminders, and payments behave identically whether the customer books on que.qubickle.com or inside your own site.",
+        text: "The embedded booker is the same public booking surface, not a reduced copy — including the waitlist join when no times are open, and the same beta limits: email notifications only, no payments or deposits.",
       },
     ],
     related: [
@@ -1685,13 +1688,13 @@ export const DOC_PAGES: DocPage[] = [
     group: "developer",
     slug: "api",
     title: "API Surface",
-    lede: "The verified public API surface: embed script, booking token endpoints, health, metrics, cron, SCIM — with conventions for requests, responses, and errors.",
+    lede: "There is no public developer API in beta: API v1 is retired (HTTP 410) and no SDK is published. This page states what exists and what does not.",
     updated: "August 2026",
     owner: "QUE Product and Engineering",
     seo: {
       title: "API Surface — QUE Documentation",
       description:
-        "Public API surface: embed script, token booking endpoints, healthz, metrics, cron authentication, SCIM v2.",
+        "Developer surface status in beta: API v1 retired, no published SDK, webhook delivery not enabled.",
     },
     blocks: [
       {
@@ -1806,13 +1809,13 @@ POST rescheduleByToken   → customer-side reschedule via token`,
     group: "developer",
     slug: "authentication",
     title: "Authentication",
-    lede: "Supabase auth for the product surfaces, OAuth providers for login, and bearer secrets for scheduled and provisioning endpoints.",
+    lede: "Email-and-password sign-in for the workspace in beta. Google and phone sign-in are not enabled.",
     updated: "August 2026",
     owner: "QUE Product and Engineering",
     seo: {
       title: "Authentication — QUE Documentation",
       description:
-        "Supabase authentication, Google/Microsoft OAuth, session handling, and cron/SCIM bearer secrets.",
+        "QUE authentication in beta: email and password sign-in, sessions, and role-based access.",
     },
     blocks: [
       {
@@ -1827,11 +1830,11 @@ POST rescheduleByToken   → customer-side reschedule via token`,
       {
         kind: "h3",
         id: "oauth-providers",
-        text: "OAuth providers",
+        text: "Sign-in methods in beta",
       },
       {
         kind: "p",
-        text: "Login supports Google and Microsoft through OAuth authorization-code flows, with dedicated callback routes that exchange the code, refresh tokens, and decode identity. Email login follows the standard reset-password flow. Passwords and tokens never appear in logs, error contexts, or evidence artifacts — they are members of the closed forbidden key set.",
+        text: "Business users sign in with email and password, with the standard reset-password flow. Google sign-in and phone sign-in are disabled in beta, and there is no SAML SSO or SCIM provisioning. Customers do not need an account to book; they manage a booking through its token link. Passwords and tokens never appear in logs or evidence artifacts.",
       },
       {
         kind: "h3",

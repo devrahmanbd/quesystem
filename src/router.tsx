@@ -2,6 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { NotFoundComponent } from "@/components/not-found";
+import { getCspNonce } from "@/lib/csp-nonce";
 
 // Browser-singleton QueryClient: stable across HMR/navigation so caches
 // aren't blown away. On the server we still create a fresh client per
@@ -45,6 +46,9 @@ export const getRouter = () => {
    */
   const router = createRouter({
     routeTree,
+    // CSP nonce for framework-emitted script/style tags (server only;
+    // undefined on the client). See src/lib/csp-nonce.ts.
+    ssr: { nonce: getCspNonce() },
     context: { queryClient },
     scrollRestoration: true,
     trailingSlash: "never",

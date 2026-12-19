@@ -1,10 +1,12 @@
 import { webcrypto } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 
 import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { resolveMiddlewareError } from "@/lib/unhandled-error.server";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { checkServerFnOrigin, forbidden } from "@/lib/csrf.server";
+import { publishCspNonceStorage } from "@/lib/csp-nonce";
 
 // Outermost: HTTP metrics (5xx rate + per-route latency). Records after
 // the inner error middleware has converted unhandled errors to the 500
@@ -62,21 +64,35 @@ const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
 });
 
 // OWASP-aligned security headers applied to every response. The script-src CSP
-// uses a per-request nonce + 'strict-dynamic' so DOM-based XSS via injected
-// inline scripts is blocked even though GTM/Stripe/Sentry still load.
-// 9.14: removed 'unsafe-inline' and 'unsafe-eval' from script-src.
-function buildCsp(nonce: string): string {
+// uses a per-request nonce + 'strict-dynamic' so injected inline scripts are
+// blocked even though GTM/Stripe still load (they are pulled in by a
+// nonce-bearing script, which strict-dynamic trusts transitively).
+//
+// Audit fix 2026-12-19 (CSP self-defeat): the policy previously also carried
+// `https:` and `'unsafe-inline'` in script-src (contradicting its own
+// comment) and the middleware regex-injected the nonce into EVERY
+// script/style tag in the HTML, blessing injected markup. Now the nonce is
+// propagated only through TanStack Router's native ssr.nonce (see
+// src/lib/csp-nonce.ts + src/router.tsx), script-src has no unsafe
+// allowances, and connect-src is an allowlist instead of https:/wss: any.
+// style-src keeps 'unsafe-inline': React style attributes, BrandStyle, and
+// tenant theme <style> tags require it, and a style nonce would disable
+// style attributes entirely. Inline style is a defacement risk, not script
+// execution; tenant CSS values are validated in brand-style.tsx.
+export function buildCsp(nonce: string): string {
   return [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
     "frame-ancestors 'self'",
+    // Tenant/gallery images are arbitrary https URLs by design.
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     // Inline styles remain for Tailwind/CSS-in-JS; remote stylesheet origins are not permitted.
     "style-src 'self' 'unsafe-inline'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline'`,
-    "connect-src 'self' https: wss:",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    // Supabase (quebase.qubickle.com REST/Realtime), GTM/GA, Stripe.
+    "connect-src 'self' https://*.qubickle.com wss://*.qubickle.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://js.stripe.com https://api.stripe.com https://*.sentry.io https://*.ingest.sentry.io",
     "frame-src 'self' https://www.googletagmanager.com https://js.stripe.com https://hooks.stripe.com https://www.google.com",
     "form-action 'self'",
     "worker-src 'self' blob:",
@@ -110,8 +126,28 @@ function randomNonce(): string {
   return btoa(String.fromCharCode(...bytes)).replace(/=+$/, "");
 }
 
+// Per-request nonce storage, read by src/router.tsx via src/lib/csp-nonce.ts
+// so the framework stamps the nonce only on tags it emits. This module is
+// also in the client bundle (function middleware), where node:async_hooks
+// is an externalized shim whose AsyncLocalStorage is not a constructor —
+// guard construction and fall back to a no-op store there; the server
+// bundle gets the real AsyncLocalStorage.
+function createCspNonceStorage(): AsyncLocalStorage<string> {
+  try {
+    return new AsyncLocalStorage<string>();
+  } catch {
+    return {
+      getStore: () => undefined,
+      run: (_nonce: string, fn: () => unknown) => fn(),
+    } as unknown as AsyncLocalStorage<string>;
+  }
+}
+const cspNonceStorage = createCspNonceStorage();
+publishCspNonceStorage(cspNonceStorage);
+
 const securityHeadersMiddleware = createMiddleware().server(async ({ next, request }) => {
-  const response = await next();
+  const nonce = randomNonce();
+  const response = await cspNonceStorage.run(nonce, () => next());
   const res = response.response;
   if (!res || typeof res.headers?.set !== "function") return response;
   const url = new URL(request.url);
@@ -130,28 +166,10 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next, reque
     if (!res.headers.has(k)) res.headers.set(k, v);
   }
 
-  const nonce = randomNonce();
   res.headers.set("Content-Security-Policy", buildCsp(nonce));
-
-  // Rewrite HTML responses so React/GTM/Stripe script tags carry the nonce.
-  const ct = res.headers.get("content-type") ?? "";
-  if (ct.includes("text/html")) {
-    try {
-      const body = await res.text();
-      const rewritten = body
-        .replace(/<script(?![^>]*\bnonce=)/g, `<script nonce="${nonce}"`)
-        .replace(/<style(?![^>]*\bnonce=)/g, `<style nonce="${nonce}"`);
-      const newHeaders = new Headers(res.headers);
-      newHeaders.delete("content-length");
-      response.response = new Response(rewritten, {
-        status: res.status,
-        statusText: res.statusText,
-        headers: newHeaders,
-      });
-    } catch {
-      // streaming/binary body — leave CSP header as-is.
-    }
-  }
+  // No HTML rewriting: framework tags already carry the nonce from
+  // router.options.ssr.nonce, and anything else in the markup (stored or
+  // reflected) must NOT be blessed with it.
   return response;
 });
 

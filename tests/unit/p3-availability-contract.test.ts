@@ -97,11 +97,17 @@ describe("P3 authoritative availability contracts", () => {
   });
 
   it("keeps the evaluator as the admission boundary in the LIVE admission definition (G1)", () => {
-    const admission = lastFunctionDefinition("create_public_booking_serialized");
+    // The evaluator boundary lives in the internal admission function;
+    // the public wrapper may be redefined alone (20261219130000 did, to
+    // server-derive the confirm deadline) and must route through the
+    // internal function rather than bypass it.
+    const admission = lastFunctionDefinition("create_public_booking_serialized_internal");
     // The live definition must come after the Phase 22 migration that
     // dropped the call — a definition from 20261120010000 or earlier fails.
     expect(admission.file > "20261120010000").toBe(true);
     expect(admission.body).toContain("IF NOT public.is_booking_slot_available_authoritative(");
+    const wrapper = lastFunctionDefinition("create_public_booking_serialized");
+    expect(wrapper.body).toContain("create_public_booking_serialized_internal(");
     const reschedule = lastFunctionDefinition("reschedule_booking_by_management_token");
     expect(reschedule.body).toContain("IF NOT public.is_booking_slot_available_authoritative(");
     // Self-exclusion: the reschedule passes its own booking id as the

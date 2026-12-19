@@ -14,6 +14,8 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
     "que booking system",
     "appointment booking software for salons",
     "online appointment booking",
+    "appointment scheduling software for salons and clinics",
+    "booking system with waitlist",
     "clinic and salon appointment scheduling",
     "clinic appointment scheduling",
     "multi location booking software",
@@ -24,9 +26,12 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   "/features": [
     "que features",
     "staff availability scheduling",
-    "appointment confirmation and reminders",
+    "email appointment reminders",
     "multi practitioner calendar management",
     "booking page for salons and clinics",
+    "room and equipment scheduling",
+    "waitlist booking software",
+    "digital intake waivers",
     "online booking features",
     "scheduling software features",
   ],
@@ -143,7 +148,7 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   "/blog": ["que blog", "appointment management guides", "booking operations"],
   "/help": ["que account help", "que support ticket", "que account recovery"],
   "/support": ["que support", "que help", "booking software support"],
-  "/developers": ["que developers", "que api", "que webhooks", "booking api"],
+  "/developers": ["que developers", "que developer status", "booking page links", "governed embeds"],
 };
 
 /** Look up the keyword list for a public route, falling back to an empty list. */

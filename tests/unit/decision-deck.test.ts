@@ -492,12 +492,13 @@ describe("attention model", () => {
     });
   });
 
-  it("a released slot never invents a waitlist offer — the offer is automatic", () => {
+  it("a released slot never invents a waitlist offer or a hold", () => {
     // The released item names what happened (who cancelled, slot open
-    // again). The automatic offer is stated on the WAITLIST item: freed
-    // slots are offered automatically and held 15 minutes, so the owner is
-    // never left wondering whether an offer went out — and there is no
-    // owner "Offer to waitlist" button because no such action exists.
+    // again). The WAITLIST item states the honest offer semantics: an
+    // offer can be recorded from Recovery, expires after the hold
+    // setting, never reserves the slot, and is only delivered if a
+    // notification channel is enabled (audit 2026-12-19 — the previous
+    // copy claimed QUE "holds" the slot, which it does not).
     const releasedRow = {
       id: "r1",
       customerName: "Jordan Ellis",
@@ -530,8 +531,9 @@ describe("attention model", () => {
     expect(released.detail).toContain("cancelled");
     expect(released.detail).toContain("open again");
     expect(waitlist.kind).toBe("waitlist-recovery");
-    expect(waitlist.detail).toContain("automatically");
+    expect(waitlist.detail).toContain("does not reserve the slot");
     expect(waitlist.detail).toContain("15 minutes");
+    expect(waitlist.detail).not.toContain("holds it");
     const component = read("src/components/decision-deck.tsx");
     expect(component).not.toContain("Offer to waitlist");
   });

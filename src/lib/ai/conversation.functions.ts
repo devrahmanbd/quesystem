@@ -79,11 +79,13 @@ async function getClientIp(): Promise<string> {
  * (auth + active session + AAL2 + role + allowlist). The shared
  * merchant-dashboard wrappers (sendHumanAgentMessage,
  * toggleHumanTakeover, updateSessionTriage) are authenticated
- * (Wave 4): the caller must be an AAL2 super admin OR a member/owner
- * of the company that owns the conversation session. Before Wave 4
- * they were unauthenticated service-role writes keyed only by
- * sessionId. Client-supplied operatorId is ignored; the verified
- * user id is recorded instead. */
+ * (Wave 4): the caller must be an AAL2 super admin OR hold the
+ * support.view capability in the company that owns the conversation
+ * session (audit fix 2026-12-19 — mere membership, incl. staff,
+ * previously allowed reading/writing internal notes via triage).
+ * Before Wave 4 they were unauthenticated service-role writes keyed
+ * only by sessionId. Client-supplied operatorId is ignored; the
+ * verified user id is recorded instead. */
 async function authorizeConversationOperator(
   context: { supabase: never; userId: string; claims?: { aal?: string } | null },
   sessionId: string,
@@ -101,23 +103,12 @@ async function authorizeConversationOperator(
   if (!session.company_id) {
     throw new Error("Forbidden: platform session requires super-admin access");
   }
-  const [{ data: member }, { data: owned }] = await Promise.all([
-    admin
-      .from("company_members")
-      .select("id")
-      .eq("user_id", context.userId)
-      .eq("company_id", session.company_id)
-      .maybeSingle(),
-    admin
-      .from("companies")
-      .select("id")
-      .eq("id", session.company_id)
-      .eq("owner_id", context.userId)
-      .maybeSingle(),
-  ]);
-  if (!member && !owned) {
-    throw new Error("Forbidden: not an operator for this conversation");
-  }
+  const { requireSupportView } = await import("@/lib/support-access.server");
+  await requireSupportView({
+    supabase: context.supabase,
+    userId: context.userId,
+    companyId: session.company_id,
+  });
 }
 
 /**

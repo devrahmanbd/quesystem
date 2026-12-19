@@ -1,19 +1,30 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import marketingCss from "../styles/marketing-v3.css?url";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import { Link } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { DOC_GROUPS, DOC_PAGES } from "@/lib/que-docs-content";
 import { keywordsFor } from "@/lib/seo-keywords";
-import { breadcrumbScripts, publicMetaFor, canonicalLink } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink, breadcrumbScripts } from "@/lib/public-meta";
 
+const DOCS_ORIGIN = "https://que.qubickle.com";
+
+/**
+ * /docs — index of the real documentation articles.
+ *
+ * Truthful index (audit 2026-12-19): the previous page linked every
+ * card back to /docs itself, had a dead search box, invented article
+ * counts, and advertised Stripe deposits, an embed widget, and a
+ * public API. This index is generated from the same DOC_PAGES the
+ * article route serves, so every link resolves to a real article and
+ * counts cannot drift.
+ */
 export const Route = createFileRoute("/docs/")({
   head: () => ({
     meta: publicMetaFor("/docs", {
       keywords: keywordsFor("/docs"),
-      title: "QUE documentation — setup, booking pages and API",
+      title: "QUE documentation — setup, booking pages and workspace guides",
       description:
-        "Set up your QUE workspace, publish a booking page, embed the booker, wire webhooks and call the public API.",
+        "Set up a QUE business in beta: services, staff, availability, bookings, waitlist, and workspace roles.",
     }),
     links: [canonicalLink("/docs"), { rel: "stylesheet", href: marketingCss }],
     scripts: breadcrumbScripts([
@@ -26,294 +37,45 @@ export const Route = createFileRoute("/docs/")({
 
 function DocsHomeRoute() {
   return (
-    <div className="min-h-[100dvh] bg-[#FFFFFF] font-body text-[#46566B] selection:bg-[#35522E]/20 selection:text-[#0A1728]">
+    <div className="min-h-[100dvh]">
       <PublicSiteNav />
-      <main id="que-main-content" className="pt-16">
-        {/* Hero */}
-        <section className="pt-24 pb-16 border-b border-[#DDD8C8] bg-[#F7F5EF]">
-          <div className="section-container mx-auto max-w-3xl px-6 text-center">
-            <h1 className="font-display text-display-md lg:text-display-lg font-bold text-[#0A1728] mb-6 animate-in fade-in slide-in-from-bottom-8 duration-500 text-balance">
-              Documentation
-            </h1>
-            <p className="text-body-md text-[#46566B] mb-10 animate-in fade-in slide-in-from-bottom-8 duration-500 delay-100 text-pretty">
-              Everything you need to set up your floor, embed the booker, and build custom workflows
-              with the QUE API.
-            </p>
-            <div className="relative max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-500 delay-200">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7A8699]" />
-              <input
-                type="text"
-                aria-label="Search docs"
-                placeholder="Search docs..."
-                className="w-full pl-12 pr-4 h-[56px] rounded-[12px] border border-[#DDD8C8] bg-white text-[#0A1728] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#35522E]"
-              />
-            </div>
-          </div>
-        </section>
+      <main id="que-main-content" className="mx-auto max-w-4xl px-6 py-16">
+        <h1 className="font-display text-4xl font-bold">Documentation</h1>
+        <p className="mt-4 max-w-2xl text-base leading-7 opacity-80">
+          How to set up and run a business on QUE. QUE is in beta: email is the notification channel
+          that can be enabled (SMS and WhatsApp are off), payments and deposits are deferred, and
+          there is no public API or SDK yet — see{" "}
+          <Link to="/developers" className="underline">
+            developer status
+          </Link>
+          .
+        </p>
 
-        {/* Main Content Area */}
-        <section className="section-padding">
-          <div className="section-container flex flex-col lg:flex-row gap-12">
-            {/* Sidebar Navigation */}
-            <aside className="lg:w-1/4 hidden lg:block border-r border-[#DDD8C8] pr-8">
-              <nav className="sticky top-24 space-y-8">
-                <div>
-                  <h3 className="font-bold text-[#0A1728] mb-3 text-base">Getting Started</h3>
-                  <ul className="space-y-2">
-                    <li>
-                      <Link to="/docs" className="text-[#35522E] font-bold text-sm block py-1">
-                        Quickstart
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/docs"
-                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
-                      >
-                        Core Concepts
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/docs"
-                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
-                      >
-                        Architecture
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="font-bold text-[#0A1728] mb-3 text-base">Guides</h3>
-                  <ul className="space-y-2">
-                    <li>
-                      <Link
-                        to="/docs"
-                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
-                      >
-                        Setting up Services
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/docs"
-                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
-                      >
-                        Managing Staff
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/docs"
-                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
-                      >
-                        Payments & Deposits
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/docs"
-                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
-                      >
-                        Using the Builder
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="font-bold text-[#0A1728] mb-3 text-base">Developers</h3>
-                  <ul className="space-y-2">
-                    <li>
-                      <Link
-                        to="/docs"
-                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
-                      >
-                        API Reference
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/docs"
-                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
-                      >
-                        Webhooks
-                      </Link>
-                    </li>
-                    <li>
-                      <Link
-                        to="/docs"
-                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
-                      >
-                        Embed Widget
-                      </Link>
-                    </li>
-                  </ul>
-                </div>
-              </nav>
-            </aside>
-
-            {/* Content Body */}
-            <div className="lg:w-3/4">
-              {/* Quick Links */}
-              <div className="mb-16">
-                <h2 className="font-display text-title-lg font-bold text-[#0A1728] mb-6">
-                  Popular Articles
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Link
-                    to="/docs"
-                    className="p-4 rounded-[8px] border border-[#DDD8C8] bg-white hover:border-[#35522E] transition-colors group"
-                  >
-                    <h3 className="font-bold text-[#0A1728] mb-1 group-hover:text-[#35522E]">
-                      Embed the booking widget →
-                    </h3>
-                    <p className="text-sm text-[#46566B]">
-                      Add QUE to your existing WordPress or Webflow site.
-                    </p>
-                  </Link>
-                  <Link
-                    to="/docs"
-                    className="p-4 rounded-[8px] border border-[#DDD8C8] bg-white hover:border-[#35522E] transition-colors group"
-                  >
-                    <h3 className="font-bold text-[#0A1728] mb-1 group-hover:text-[#35522E]">
-                      Configure Stripe payments →
-                    </h3>
-                    <p className="text-sm text-[#46566B]">
-                      Set up upfront deposits and card-on-file capturing.
-                    </p>
-                  </Link>
-                  <Link
-                    to="/docs"
-                    className="p-4 rounded-[8px] border border-[#DDD8C8] bg-white hover:border-[#35522E] transition-colors group"
-                  >
-                    <h3 className="font-bold text-[#0A1728] mb-1 group-hover:text-[#35522E]">
-                      Multi-location setup →
-                    </h3>
-                    <p className="text-sm text-[#46566B]">
-                      Best practices for configuring multiple storefronts.
-                    </p>
-                  </Link>
-                  <Link
-                    to="/docs"
-                    className="p-4 rounded-[8px] border border-[#DDD8C8] bg-white hover:border-[#35522E] transition-colors group"
-                  >
-                    <h3 className="font-bold text-[#0A1728] mb-1 group-hover:text-[#35522E]">
-                      Role-based access control →
-                    </h3>
-                    <p className="text-sm text-[#46566B]">
-                      Understanding owner, staff, and read-only permissions.
-                    </p>
-                  </Link>
-                </div>
-              </div>
-
-              {/* Category Cards */}
-              <div>
-                <h2 className="font-display text-title-lg font-bold text-[#0A1728] mb-6">
-                  Browse by Category
-                </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="card-base">
-                    <div className="w-10 h-10 bg-[#F7F5EF] border border-[#DDD8C8] rounded-[8px] flex items-center justify-center mb-4 text-[#35522E]">
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M13 10V3L4 14h7v7l9-11h-7z"
-                        />
-                      </svg>
-                    </div>
-                    <h3 className="font-bold text-[#0A1728] mb-2">Getting Started</h3>
-                    <p className="text-[#46566B] text-sm mb-4">
-                      Core concepts and initial setup guides for new workspaces.
-                    </p>
-                    <Link to="/docs" className="text-sm font-bold text-[#35522E] hover:underline">
-                      View 12 articles →
+        {DOC_GROUPS.map((group) => {
+          const pages = DOC_PAGES.filter((page) => page.group === group.id);
+          if (pages.length === 0) return null;
+          return (
+            <section key={group.id} className="mt-12" aria-labelledby={`docs-${group.id}`}>
+              <h2 id={`docs-${group.id}`} className="font-display text-2xl font-semibold">
+                {group.label}
+              </h2>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {pages.map((page) => (
+                  <li key={page.slug}>
+                    <Link
+                      to="/docs/$slug"
+                      params={{ slug: page.slug }}
+                      className="block h-full rounded-xl border p-4 hover:underline"
+                    >
+                      <span className="font-semibold">{page.title}</span>
+                      <span className="mt-1 block text-sm leading-6 opacity-80">{page.lede}</span>
                     </Link>
-                  </div>
-                  <div className="card-base">
-                    <div className="w-10 h-10 bg-[#F7F5EF] border border-[#DDD8C8] rounded-[8px] flex items-center justify-center mb-4 text-[#35522E]">
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                        />
-                      </svg>
-                    </div>
-                    <h3 className="font-bold text-[#0A1728] mb-2">Calendar & Sync</h3>
-                    <p className="text-[#46566B] text-sm mb-4">
-                      Managing the floor view, Google Calendar sync, and conflicts.
-                    </p>
-                    <Link to="/docs" className="text-sm font-bold text-[#35522E] hover:underline">
-                      View 8 articles →
-                    </Link>
-                  </div>
-                  <div className="card-base">
-                    <div className="w-10 h-10 bg-[#F7F5EF] border border-[#DDD8C8] rounded-[8px] flex items-center justify-center mb-4 text-[#35522E]">
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
-                        />
-                      </svg>
-                    </div>
-                    <h3 className="font-bold text-[#0A1728] mb-2">Payments & Billing</h3>
-                    <p className="text-[#46566B] text-sm mb-4">
-                      Configuring Stripe, upfront deposits, and cancellation policies.
-                    </p>
-                    <Link to="/docs" className="text-sm font-bold text-[#35522E] hover:underline">
-                      View 15 articles →
-                    </Link>
-                  </div>
-                  <div className="card-base">
-                    <div className="w-10 h-10 bg-[#F7F5EF] border border-[#DDD8C8] rounded-[8px] flex items-center justify-center mb-4 text-[#35522E]">
-                      <svg
-                        className="w-5 h-5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
-                        />
-                      </svg>
-                    </div>
-                    <h3 className="font-bold text-[#0A1728] mb-2">API Reference</h3>
-                    <p className="text-[#46566B] text-sm mb-4">
-                      Endpoints, authentication, and webhook event payloads.
-                    </p>
-                    <Link to="/docs" className="text-sm font-bold text-[#35522E] hover:underline">
-                      View API Docs →
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
       </main>
       <QueSiteFooter />
     </div>

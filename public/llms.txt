@@ -9,13 +9,17 @@
 - Booking management: bookings can be confirmed automatically or held as pending for the team to confirm or decline. Reschedules and cancellations update the same booking record; a cancelled slot is released and can be offered to a waitlist.
 - Team roles: owners, managers or reception staff, and staff members each sign in with their own account and see what their role allows. Businesses can run more than one branch or location.
 - Customer records stay attached to bookings, so the team can see who is coming and what they booked.
-- Confirmation and reminder messages are sent by email.
+- Confirmation and reminder messages are sent by email. SMS, WhatsApp, Telegram and Discord notifications are off in beta v1; QUE does not send booking texts or WhatsApp messages today.
+- Waitlist: when no times are open, a customer can join the waitlist for a day; joining records the request and does not hold or reserve a time.
 - Pricing is a flat subscription per business, with no commission on bookings from customers the business sourced itself. Current plan names, prices and limits are published at https://que.qubickle.com/pricing and generated from the same plan data used to run the product.
 
 ## What QUE does not do yet
 
-- Online payments and deposits are not available in the current release. QUE does not collect card payments for bookings today.
+- Online payments and deposits are not available in the current release. QUE does not collect card payments, deposits or card holds for bookings today, and there is no live Stripe or PayPal checkout.
 - SMS and WhatsApp messages are not part of the current release.
+- There is no public developer API or SDK: the earlier API v1 is retired (it returns HTTP 410) and no SDK is published. Do not build against it.
+- Outbound webhook delivery is not enabled in beta: endpoints can be registered, but nothing is delivered to them.
+- Do not assume a free trial; check the pricing page for current plans.
 - There is no self-service import from other booking systems; migration is discussed case by case.
 
 ## Entities
@@ -34,8 +38,8 @@
 - [Compare](https://que.qubickle.com/compare): QUE compared with Calendly, Cal.com, Acuity Scheduling and Fresha.
 - [About](https://que.qubickle.com/about): QUE, Qubickle and QBX.
 - [Contact](https://que.qubickle.com/contact): sales, support, security and partnership enquiries.
-- [Documentation](https://que.qubickle.com/docs): setup, booking pages, embeds, webhooks and API.
-- [Developers](https://que.qubickle.com/developers): API, embed and webhook quickstarts.
+- [Documentation](https://que.qubickle.com/docs): setup, services, staff, availability, bookings and workspace roles.
+- [Developers](https://que.qubickle.com/developers): current developer-surface status (API v1 retired; no published SDK; webhook delivery not enabled).
 - [Resources](https://que.qubickle.com/resources): appointment management guides by topic.
 - [Blog](https://que.qubickle.com/blog): appointment management guides.
 - [Security](https://que.qubickle.com/security): tenant isolation, credentials and security disclosures.

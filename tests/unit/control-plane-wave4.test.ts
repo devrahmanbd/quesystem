@@ -351,7 +351,10 @@ describe("boundary wiring pins", () => {
       expect(slice, name).toContain("requireActiveSession");
       expect(slice, name).toContain("authorizeConversationOperator");
     }
-    expect(src).toContain("company_members");
+    // Audit fix 2026-12-19: operator scope is the support.view capability
+    // (owner/granted role), not mere company membership incl. staff.
+    expect(src).toContain("requireSupportView");
+    expect(read("src/lib/support-access.server.ts")).toContain('"support.view"');
   });
   it("public pricing shares canonical plan data, no hardcoded rates", () => {
     const src = read("src/routes/pricing.tsx");

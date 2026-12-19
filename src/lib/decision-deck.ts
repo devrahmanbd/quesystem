@@ -52,11 +52,11 @@
  *      availability estimate and never counts a slot twice.
  *
  *   5. The waitlist item names a real waiting entry and its preferred
- *      window. There is no owner-side "offer to waitlist" action in the
- *      product — freed slots are offered automatically by the confirm /
- *      release sweep and held for DEFAULT_WAITLIST_HOLD_MINUTES — so the
- *      item says so and links to the bookings page instead of inventing a
- *      manual offer button.
+ *      window. Offers are recorded by the confirm/release sweep or
+ *      manually from Recovery; an offer expires after the business hold
+ *      setting but never reserves the slot, and delivery depends on
+ *      enabled channels (off in beta) — the copy must say exactly that,
+ *      never that QUE "holds" the slot for the waiter.
  *
  *   6. Vanity metrics are forbidden from the Today surface: revenue,
  *      growth, ratings, income, profit, and any performance number that
@@ -636,8 +636,9 @@ function waitlistDetail(
   const when = first ? formatPreferredWindow(first, companyTimezone) : null;
   if (when) head += ` (${when})`;
   return (
-    `${head}. When a matching slot opens, QUE offers it automatically and holds it ` +
-    `for ${DEFAULT_WAITLIST_HOLD_MINUTES} minutes.`
+    `${head}. When a matching slot opens, an offer can be recorded from Recovery; ` +
+    `it expires after ${DEFAULT_WAITLIST_HOLD_MINUTES} minutes, does not reserve the slot, ` +
+    `and is only delivered if a notification channel is enabled.`
   );
 }
 
