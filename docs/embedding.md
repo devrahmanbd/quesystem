@@ -1,4 +1,12 @@
-# QUE Embed SDK — Embedding Guide
+# QUE Embed — governed publications (legacy guide retired)
+
+> **Status: legacy embed retired.** The slug-based embed script described
+> below (`/embed/que-embed.v1.js`, `/api/public/embed/{slug}.js`) returns
+> HTTP 410. The current path is a governed embed publication created in
+> the workspace (Embed settings): allow the exact host origin and use
+> the snippet QUE generates for that publication, or simply link to the
+> public booking page. The historical guide below is retained for
+> reference only — do not ship its snippets.
 
 QUE provides a production-grade embed SDK that lets you integrate booking widgets directly into your website. The SDK supports three embedding modes, theme customization, and programmatic control via the `QueEmbed` API.
 

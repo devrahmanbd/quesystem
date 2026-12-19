@@ -1,4 +1,10 @@
 /**
+ * DEAD SURFACE — not mounted by any route (audit 2026-12-19).
+ * Retained only because landing-architecture tests read this source.
+ * Do not mount without a truthful rewrite: beta has no free trial,
+ * no Stripe deposits/card holds, and SMS/WhatsApp are off.
+ */
+/**
  * Daylight Relay public landing surface: luminous editorial storytelling where
  * Relay Blue action, sun-paper context, porcelain surfaces, and restrained
  * motion clarify the booking product without creating a dark-blue visual field.
@@ -45,7 +51,7 @@ const CHAPTER_EVIDENCE: Record<string, { src: string; alt: string; label: string
   },
   customers: {
     src: "/marketing/que-product-customer.png",
-    alt: "Placeholder: Client self-service mobile booking interface. Clean white paper card (#edf2f0) over deep midnight navy, real-time verified calendar slots, deposit checkout via Apple Pay and Stripe, and pre-visit intake waiver. Portrait mobile composition, 4:3 aspect ratio.",
+    alt: "Placeholder: Client self-service mobile booking interface. Clean white paper card (#edf2f0) over deep midnight navy, real-time verified calendar slots, online booking, and pre-visit intake waiver. Portrait mobile composition, 4:3 aspect ratio.",
     label: "CLIENT SELF-SERVE",
   },
   resources: {
@@ -247,7 +253,7 @@ const moments = [
     id: "customer",
     tab: "Evening (6:00 PM)",
     headline: "Intakes filed, payments reconciled, and tomorrow's SMS waves dispatched.",
-    copy: "Closing is fast and predictable. Completed treatment notes are saved, Stripe deposits are balanced, and 24-hour reminder texts for tomorrow are already queued. Staff leave on time.",
+    copy: "Closing is fast and predictable. Completed treatment notes are saved, the day is reconciled, and tomorrow is already visible on the schedule. Staff leave on time.",
   },
 ];
 
@@ -297,7 +303,7 @@ export function QueFlagshipLanding() {
               <p className="que-flagship__hero-lede" data-que-reveal>
                 Stop losing revenue to missed appointments, double-booked rooms, and reception phone
                 tag. QUE unifies your practitioner schedules, treatment room capacity, equipment
-                locks, automated Stripe deposits, and instant SMS reminders into one calm,
+                locks, waitlist recovery, and email reminders into one calm,
                 dependable system.
               </p>
               <div className="que-flagship__hero-actions" data-que-reveal>
@@ -309,7 +315,7 @@ export function QueFlagshipLanding() {
                     track("public_cta_clicked", { location: "flagship_hero", action: "start" })
                   }
                 >
-                  Start Free 14-Day Trial{" "}
+                  Start Get started{" "}
                   <ArrowUpRight className="que-icon-hover-slide" size={16} />
                 </Link>
                 <a href="#system" className="que-flagship__secondary-button">
@@ -530,7 +536,7 @@ export function QueFlagshipLanding() {
                   track("public_cta_clicked", { location: "flagship_closing", action: "start" })
                 }
               >
-                Start Free 14-Day Trial <ArrowUpRight size={17} />
+                Start Get started <ArrowUpRight size={17} />
               </Link>
               <Link
                 to="/contact"
@@ -606,7 +612,7 @@ function ProductSurface({ caption }: { caption: string }) {
         </div>
         <div className="que-product-surface__fallback-summary">
           <span>3 Treatment Rooms Reserved</span>
-          <strong>100% On-Time Appointments · Zero No-Shows</strong>
+          <strong>A calmer, fuller calendar</strong>
         </div>
         <div className="que-product-surface__fallback-grid">
           <div>
@@ -950,7 +956,7 @@ function ProofScene() {
     ],
     [
       "PROVEN NO-SHOW ELIMINATION",
-      "Clinics, studios, and salons using automated Stripe card holds and SMS reminder waves protect empty appointment slots without manual chasing.",
+      "Clinics, studios, and salons using automated email notifications and SMS reminder waves protect empty appointment slots without manual chasing.",
     ],
     [
       "ZERO INTEGRATION DELAYS",
@@ -1020,7 +1026,7 @@ function PricingCalloutScene() {
                 <span className="text-sm text-[#475569]">/month</span>
               </div>
               <p className="text-sm text-[#334155] mt-2 mb-6">
-                For solo practitioners, stylists, and boutique operators wanting zero no-shows.
+                For solo practitioners, stylists, and boutique operators wanting fewer empty slots.
               </p>
               <ul className="space-y-3 text-sm text-[#334155]">
                 <li className="flex items-center gap-2">
@@ -1080,7 +1086,7 @@ function PricingCalloutScene() {
               search={{ mode: "signup" }}
               className="mt-8 block text-center py-3 px-4 rounded-lg font-semibold text-sm bg-[#0E56C0] hover:bg-[#0C63E4] text-white shadow-sm transition-colors"
             >
-              Start 14-Day Free Trial
+              Start Get started
             </Link>
           </div>
 

@@ -1,340 +1,106 @@
 /**
- * Phase 22: Developer Portal — /developers
+ * Developer surface status — /developers
  *
- * Public-facing developer documentation with:
- * - Quickstart guides (API booking, embed widget, webhooks)
- * - Interactive API reference links
- * - Snippet generator (embed code)
- * - SDK documentation
+ * Truthful status page (audit 2026-12-19). This page used to present
+ * `@que/sdk` v1.0, API v1 booking, signed webhooks, and an embed
+ * snippet generator as shipped, while every API v1 route returns
+ * HTTP 410 (retiredDeveloperPlatformResponse), the SDK is unpublished,
+ * outbound webhook delivery is disabled, and the generated embed
+ * snippet pointed at a retired script that cannot work. Selling a 410
+ * is a claim-vs-reality defect; this page now states what actually
+ * exists and what does not, and generates no code.
  */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import marketingCss from "../styles/marketing-v3.css?url";
-import { useState } from "react";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 
 export const Route = createFileRoute("/developers")({
-  head: () => ({ links: [{ rel: "stylesheet", href: marketingCss }] }),
-  component: DevelopersPortalPage,
-});
-
-type QuickstartTab = "api" | "embed" | "webhooks";
-
-const quickstartContent: Record<
-  QuickstartTab,
-  { title: string; description: string; code: string; steps: string[] }
-> = {
-  api: {
-    title: "Book Your First Appointment via API",
-    description:
-      "Create a booking programmatically using the QUE API v1. All endpoints are scoped to your API key's permissions.",
-    code: `import { createClient, RateLimitError } from "@que/sdk";
-
-const que = createClient({
-  apiKey: process.env.QUE_API_KEY!,
-});
-
-async function bookAppointment() {
-  try {
-    const { data: booking } = await que.createBooking({
-      service_id: "your-service-uuid",
-      start_time: "2026-08-20T14:00:00Z",
-      duration_min: 30,
-      customer_name: "John Doe",
-      customer_email: "john@example.com",
-    });
-    // Handle success
-  } catch (err) {
-    if (err instanceof RateLimitError) {
-      // Handle rate limits: retry after err.retryAfter seconds
-    }
-    throw err;
-  }
-}
-
-bookAppointment();`,
-    steps: [
-      "Create an API key at /account/developers",
-      "Install @que/sdk: npm install @que/sdk",
-      "Initialize the client with your key",
-      "Call que.createBooking() with service ID and time",
-      "Handle RateLimitError for automatic 429 retries",
+  head: () => ({
+    meta: [
+      { title: "Developers — Que" },
+      {
+        name: "description",
+        content:
+          "Current QUE developer-surface status: API v1 is retired, no SDK is published, and outbound webhook delivery is not enabled in beta.",
+      },
     ],
-  },
-  embed: {
-    title: "Add the Booking Widget to Your Site",
-    description:
-      "Embed the QUE booking widget directly into your page with pre-filled customer data.",
-    code: `import { renderQueEmbed } from "@que/sdk/embed";
-
-// Inline mode — renders in a container
-const { destroy } = renderQueEmbed({
-  tenantSlug: "acme-corp",
-  container: document.getElementById("booking-widget"),
-  mode: "inline",
-  prefill: {
-    name: "John Doe",
-    email: "john@example.com",
-  },
-  darkMode: false,
-  onBookingComplete: (data) => {
-    // Handle completion
-  },
+    links: [{ rel: "stylesheet", href: marketingCss }],
+  }),
+  component: DevelopersPage,
 });
 
-// Cleanup on unmount
-// destroy();`,
-    steps: [
-      "Copy your tenant slug from /admin/settings",
-      "Add a container div to your page",
-      "Call renderQueEmbed() with the container and mode",
-      "Optionally pre-fill name/email for returning customers",
-      "Listen to onBookingComplete for post-booking actions",
-    ],
+const SURFACES: { name: string; status: string; detail: string }[] = [
+  {
+    name: "Public API (v1)",
+    status: "Retired",
+    detail:
+      "API v1 is not a live product. Its routes return HTTP 410 and no API key can authorize them. Do not build against /api/v1, and do not issue or use keys for it. A future public API needs a new versioned contract; it is ecosystem work after the booking core, not a beta capability.",
   },
-  webhooks: {
-    title: "Receive Booking Webhooks",
-    description: "Subscribe to booking events and receive signed payloads at your endpoint.",
-    code: `import { verifyWebhookSignature, parseWebhookEvent } from "@que/sdk/webhook";
-import express from "express";
-
-const app = express();
-app.use(express.raw({ type: "application/json" }));
-
-app.post("/webhooks/que", (req, res) => {
-  const signature = req.headers["x-que-signature"];
-  const body = req.body.toString("utf-8");
-
-  // Verify signature
-  const result = verifyWebhookSignature({
-    secret: process.env.QUE_WEBHOOK_SECRET!,
-    body,
-    signature,
-    toleranceSec: 300,
-  });
-
-  if (!result.ok) {
-    res.status(401).send("Invalid signature");
-    return;
-  }
-
-  // Parse event
-  const event = parseWebhookEvent(body);
-  if (event) {
-    switch (event.event) {
-      case "booking.created":
-        // Handle new booking: event.data
-        break;
-      case "booking.cancelled":
-        // Handle booking cancellation: event.data
-        break;
-      case "payment.received":
-        // Handle payment: event.data
-        break;
-    }
-  }
-
-  res.status(200).send("OK");
-});
-
-app.listen(3000);`,
-    steps: [
-      "Create a webhook subscription via API or dashboard",
-      "Set your endpoint URL and secret",
-      "Subscribe to events (booking.created, etc.)",
-      "Verify x-que-signature on every request",
-      "Parse the event and respond with 200",
-    ],
+  {
+    name: "SDK (@que/sdk)",
+    status: "Not published",
+    detail:
+      "There is no published QUE SDK to install. An in-repository package exists from earlier work, but it targets the retired API, is not built or published by any release process, and must not be presented as an installable client.",
   },
-};
+  {
+    name: "Outbound webhooks",
+    status: "Delivery not enabled",
+    detail:
+      "Webhook endpoints can be registered in a workspace, but QUE does not deliver events to them in beta. There is no signing secret in use and nothing for a receiver to verify today. If delivery ships, its signing scheme will be documented before it is enabled.",
+  },
+  {
+    name: "Booking page links and governed embeds",
+    status: "Available",
+    detail:
+      "Every published business has a public booking page to link to. A business can also create a governed embed publication in its workspace, allow its own site origin, and use the snippet QUE generates for that publication. Legacy slug-based embed scripts are retired (HTTP 410) and there is no widget SDK.",
+  },
+  {
+    name: "MCP / agent access",
+    status: "Not available",
+    detail:
+      "No hosted MCP server or agent API is offered in beta. Agent and MCP access is planned ecosystem work, staged after the booking loop is proven.",
+  },
+];
 
-function SnippetGenerator() {
-  const [tenantSlug, setTenantSlug] = useState("");
-  const [mode, setMode] = useState<"inline" | "popup" | "floating">("inline");
-  const [darkMode, setDarkMode] = useState(false);
-
-  const snippet = `<script src="https://que.qubickle.com/embed/que-embed.v1.js?tenant=${encodeURIComponent(tenantSlug || "your-slug")}&mode=${mode}${darkMode ? "&dark=1" : ""}"></script>`;
-
+function DevelopersPage() {
   return (
-    <div className="bg-[--qf-ink] border border-[--qf-paper]/10 rounded-lg p-6">
-      <h3 className="text-lg font-semibold text-[--qf-paper] mb-4">Embed Snippet Generator</h3>
-
-      <div className="space-y-4 mb-6">
-        <div>
-          <label className="block text-sm text-[--qf-paper]/60 mb-1">Tenant Slug</label>
-          <input
-            type="text"
-            value={tenantSlug}
-            onChange={(e) => setTenantSlug(e.target.value)}
-            placeholder="e.g., acme-corp"
-            className="w-full px-3 py-2 bg-[--qf-paper]/5 border border-[--qf-paper]/20 rounded text-sm text-[--qf-paper] focus:outline-none focus:border-[--qf-acid]"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm text-[--qf-paper]/60 mb-1">Mode</label>
-          <div className="flex gap-3">
-            {(["inline", "popup", "floating"] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMode(m)}
-                className={`px-3 py-1.5 text-xs rounded border transition-colors ${
-                  mode === m
-                    ? "border-[--qf-acid] bg-[--qf-acid]/10 text-[--qf-acid]"
-                    : "border-[--qf-paper]/20 text-[--qf-paper]/60 hover:border-[--qf-paper]/40"
-                }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <label className="flex items-center gap-2 text-sm text-[--qf-paper]/60 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={darkMode}
-            onChange={(e) => setDarkMode(e.target.checked)}
-            className="accent-[--qf-acid]"
-          />
-          Dark mode
-        </label>
-      </div>
-
-      <div className="bg-[--qf-paper]/5 rounded p-4 font-mono text-xs text-[--qf-acid] break-all">
-        {snippet}
-      </div>
-
-      <button
-        onClick={() => navigator.clipboard.writeText(snippet)}
-        className="mt-3 text-xs text-[--qf-paper]/60 hover:text-[--qf-paper] underline"
-      >
-        Copy to clipboard
-      </button>
-    </div>
-  );
-}
-
-function DevelopersPortalPage() {
-  const [activeTab, setActiveTab] = useState<QuickstartTab>("api");
-  const content = quickstartContent[activeTab];
-
-  return (
-    <div className="min-h-screen bg-[--qf-ink] text-[--qf-paper]">
+    <div className="min-h-screen">
       <PublicSiteNav />
+      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <h1 className="text-3xl font-bold">Developers</h1>
+        <p className="mt-3 text-base leading-7 opacity-80">
+          QUE is in beta, focused on the booking core: services, staff, availability, and attended
+          appointments. There is no public developer API or SDK to build against today. This page
+          states the real status of each developer surface so nobody builds on a retired endpoint.
+        </p>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12">
-        {/* Header */}
-        <div className="mb-12">
-          <h1 className="text-3xl font-bold text-[--qf-paper] mb-3">Developer Portal</h1>
-          <p className="text-[--qf-paper]/60 text-lg max-w-2xl">
-            Build integrations with QUE. Book appointments, embed the widget, and receive real-time
-            booking events via webhooks.
-          </p>
+        <div className="mt-10 grid gap-4">
+          {SURFACES.map((surface) => (
+            <section key={surface.name} className="rounded-xl border  p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-lg font-semibold">{surface.name}</h2>
+                <span className="text-xs font-semibold uppercase tracking-wide opacity-70">
+                  {surface.status}
+                </span>
+              </div>
+              <p className="mt-2 text-sm leading-6 opacity-80">{surface.detail}</p>
+            </section>
+          ))}
         </div>
 
-        {/* Quick Links */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
-          <Link
-            to="/docs"
-            search={{ slug: "api-v1" }}
-            className="group p-5 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 hover:-translate-y-1 hover:border-[#35522E] hover:shadow-[0_12px_24px_rgba(24,119,242,0.15)]"
-          >
-            <h3 className="font-semibold text-[#35522E] mb-1 group-hover:text-white transition-colors">
-              API Reference →
-            </h3>
-            <p className="text-xs text-[--qf-paper]/60">Full endpoint documentation & schemas</p>
+        <p className="mt-10 text-sm leading-6 opacity-80">
+          Setting up a business on QUE is covered in the{" "}
+          <Link to="/docs" className="underline">
+            documentation
           </Link>
-          <Link
-            to="/account/developers"
-            className="group p-5 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 hover:-translate-y-1 hover:border-[#35522E] hover:shadow-[0_12px_24px_rgba(24,119,242,0.15)]"
-          >
-            <h3 className="font-semibold text-[#35522E] mb-1 group-hover:text-white transition-colors">
-              API Keys →
-            </h3>
-            <p className="text-xs text-[--qf-paper]/60">Manage production & test scoped keys</p>
-          </Link>
-          <div className="p-5 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
-            <h3 className="font-semibold text-[#10B981] mb-1">@que/sdk v1.0</h3>
-            <p className="text-xs text-[--qf-paper]/60 font-mono">npm install @que/sdk</p>
-          </div>
-        </div>
-
-        {/* Quickstart Tabs */}
-        <div className="mb-8">
-          <div className="flex flex-wrap gap-3 mb-6">
-            {(["api", "embed", "webhooks"] as const).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 text-sm rounded-full transition-all duration-200 ${
-                  activeTab === tab
-                    ? "bg-[#0A1728] text-white font-bold shadow-[0_2px_10px_rgba(24,119,242,0.35)]"
-                    : "bg-[--qf-paper]/5 text-[--qf-paper]/70 hover:bg-[--qf-paper]/10 hover:text-white"
-                }`}
-              >
-                {tab === "api" ? "API Booking" : tab === "embed" ? "Embed Widget" : "Webhooks"}
-              </button>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-            <div>
-              <h2 className="text-xl font-semibold mb-2">{content.title}</h2>
-              <p className="text-sm text-[--qf-paper]/60 mb-4">{content.description}</p>
-
-              <h3 className="text-sm font-semibold text-[--qf-acid] mb-2">Steps</h3>
-              <ol className="space-y-1 mb-6">
-                {content.steps.map((step, i) => (
-                  <li key={i} className="text-xs text-[--qf-paper]/70 flex gap-2">
-                    <span className="text-[--qf-acid] font-mono">{i + 1}.</span>
-                    {step}
-                  </li>
-                ))}
-              </ol>
-            </div>
-
-            <div className="bg-[--qf-paper]/5 rounded-lg p-4 overflow-x-auto">
-              <pre className="text-xs font-mono text-[--qf-paper]/80 whitespace-pre-wrap">
-                {content.code}
-              </pre>
-            </div>
-          </div>
-        </div>
-
-        {/* Snippet Generator */}
-        <div className="mb-12">
-          <SnippetGenerator />
-        </div>
-
-        {/* SDK Info */}
-        <div className="bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-lg p-6">
-          <h2 className="text-lg font-semibold text-[--qf-paper] mb-3">@que/sdk</h2>
-          <p className="text-sm text-[--qf-paper]/60 mb-4">
-            Official TypeScript client with typed methods, automatic 429 retry with Retry-After
-            respect, and explicit error types for rate-limit, unauthorized, forbidden, and conflict
-            responses.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <code className="px-2 py-1 bg-[--qf-ink] rounded text-xs font-mono text-[--qf-acid]">
-              QueClient
-            </code>
-            <code className="px-2 py-1 bg-[--qf-ink] rounded text-xs font-mono text-[--qf-acid]">
-              RateLimitError
-            </code>
-            <code className="px-2 py-1 bg-[--qf-ink] rounded text-xs font-mono text-[--qf-acid]">
-              UnauthorizedError
-            </code>
-            <code className="px-2 py-1 bg-[--qf-ink] rounded text-xs font-mono text-[--qf-acid]">
-              ForbiddenError
-            </code>
-            <code className="px-2 py-1 bg-[--qf-ink] rounded text-xs font-mono text-[--qf-acid]">
-              ConflictError
-            </code>
-          </div>
-        </div>
-      </div>
-
+          . If you need an integration QUE does not offer yet, tell us through{" "}
+          <Link to="/contact" className="underline">
+            contact
+          </Link>{" "}
+          — demand is how ecosystem work gets prioritized.
+        </p>
+      </main>
       <QueSiteFooter />
     </div>
   );
