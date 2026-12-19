@@ -16,6 +16,7 @@ import {
   validateSitemap,
 } from "../../src/lib/public-seo";
 import { PAGE_KEYWORDS } from "../../src/lib/seo-keywords";
+import { breadcrumbScripts, siteStructuredDataScripts } from "../../src/lib/public-meta";
 
 const ROOT = join(__dirname, "..", "..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
@@ -125,4 +126,21 @@ describe("marketing SEO round 3 — truthful machine-readable layer", () => {
     expect(pricing).toContain("export const PRICING_FAQS");
     expect(pricing).toContain("buildFaqJsonLd(PRICING_FAQS.map");
   });
+  it("site schema rides with child head scripts (TanStack replaces root scripts)", () => {
+    const types = (scripts: Array<{ children: string }>) =>
+      scripts.map((x) => JSON.parse(x.children)["@type"]);
+    expect(types(siteStructuredDataScripts())).toEqual([
+      "Organization",
+      "SoftwareApplication",
+    ]);
+    expect(types(breadcrumbScripts([["Home", "/"], ["Pricing", "/pricing"]]))).toEqual([
+      "Organization",
+      "SoftwareApplication",
+      "BreadcrumbList",
+    ]);
+    const home = read("src/routes/index.tsx");
+    expect(home).toContain("buildOrganizationJsonLd");
+    expect(home).toContain("buildSoftwareApplicationJsonLd");
+  });
+
 });

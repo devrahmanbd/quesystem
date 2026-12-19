@@ -10,6 +10,8 @@ import {
   BRAND_DESCRIPTION,
   buildWebSiteJsonLd,
   buildFaqJsonLd,
+  buildOrganizationJsonLd,
+  buildSoftwareApplicationJsonLd,
 } from "@/lib/public-seo";
 import marketingCss from "../styles/marketing-v3.css?url";
 
@@ -68,9 +70,11 @@ export const Route = createFileRoute("/")({
     const structuredData: Record<string, unknown>[] =
       typeof window === "undefined"
         ? [
-            // Organization + SoftwareApplication come from the root
-            // head on every page; home adds WebSite + FAQPage only,
-            // so no entity is duplicated.
+            // Child head scripts replace root head scripts in TanStack,
+            // so Organization + SoftwareApplication are declared here
+            // explicitly alongside WebSite + FAQPage.
+            buildOrganizationJsonLd({ baseUrl: HOME_ORIGIN, tagline: BRAND_DESCRIPTION }),
+            buildSoftwareApplicationJsonLd({ baseUrl: HOME_ORIGIN, tagline: BRAND_DESCRIPTION }),
             buildWebSiteJsonLd({ baseUrl: HOME_ORIGIN, tagline: BRAND_DESCRIPTION }),
             buildFaqJsonLd(HOME_FAQS.map((f) => ({ question: f.q, answer: f.a }))),
           ]

@@ -2,7 +2,7 @@ import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { getCompetitor, listCompetitors, type ComparisonCompetitor } from "@/lib/comparison-data";
-import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink, siteStructuredDataScripts } from "@/lib/public-meta";
 import { fitMetaTitle } from "@/lib/public-seo";
 import { Check, ChevronDown } from "lucide-react";
 import marketingCss from "../styles/marketing-v3.css?url";
@@ -39,6 +39,7 @@ export const Route = createFileRoute("/compare/$slug")({
         typeof window !== "undefined"
           ? []
           : [
+            ...siteStructuredDataScripts(),
               {
                 type: "application/ld+json",
                 children: JSON.stringify({

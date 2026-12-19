@@ -13,7 +13,10 @@
  */
 
 import {
+  BRAND_DESCRIPTION,
   buildBreadcrumbJsonLd,
+  buildOrganizationJsonLd,
+  buildSoftwareApplicationJsonLd,
   metadataForRoute,
   resolveCanonicalBase,
   type PublicMetaOutput,
@@ -119,7 +122,18 @@ export function breadcrumbScripts(
     items.map(([name, path]) => ({ name, path })),
     { baseUrl: "https://que.qubickle.com" },
   );
-  return [{ type: "application/ld+json", children: JSON.stringify(data) }];
+  return [...siteStructuredDataScripts(), { type: "application/ld+json", children: JSON.stringify(data) }];
+}
+
+
+/** Site-wide Organization + SoftwareApplication JSON-LD, SSR only.
+ *  TanStack child-route head scripts replace the root head scripts, so
+ *  every public route that declares its own scripts must carry these
+ *  explicitly or they silently never render. */
+export function siteStructuredDataScripts(): Array<{ type: string; children: string }> {
+  if (typeof window !== "undefined") return [];
+  const ctx = { baseUrl: "https://que.qubickle.com", tagline: BRAND_DESCRIPTION };
+  return jsonLdScripts([buildOrganizationJsonLd(ctx), buildSoftwareApplicationJsonLd(ctx)]);
 }
 
 /** One JSON-LD script entry, SSR only (see breadcrumbScripts). */

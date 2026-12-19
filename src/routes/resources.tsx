@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import marketingCss from "../styles/marketing-v3.css?url";
 import { QueResourcesLibrary } from "@/components/que-resources-library";
-import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink, siteStructuredDataScripts } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import { FAQS, RESOURCE_GUIDES } from "@/components/que-resources-data";
 
@@ -23,6 +23,7 @@ export const Route = createFileRoute("/resources")({
     scripts: SSR_ONLY
       ? []
       : [
+        ...siteStructuredDataScripts(),
           {
             type: "application/ld+json" as const,
             children: JSON.stringify({

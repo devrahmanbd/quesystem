@@ -4,6 +4,7 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { keywordsFor } from "@/lib/seo-keywords";
+import { siteStructuredDataScripts } from "@/lib/public-meta";
 import marketingCss from "../styles/marketing-v3.css?url";
 
 const PLATFORM_ORIGIN = "https://que.qubickle.com";
@@ -239,6 +240,7 @@ export const Route = createFileRoute("/platform/$slug")({
         typeof window !== "undefined"
           ? []
           : [
+            ...siteStructuredDataScripts(),
               {
                 type: "application/ld+json" as const,
                 children: JSON.stringify({

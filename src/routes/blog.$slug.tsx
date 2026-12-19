@@ -8,7 +8,7 @@ import {
   type EditorialArticle,
 } from "@/lib/phase-9-editorial";
 import { fitMetaTitle } from "@/lib/public-seo";
-import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink, siteStructuredDataScripts } from "@/lib/public-meta";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 
@@ -82,6 +82,7 @@ export const Route = createFileRoute("/blog/$slug")({
         typeof window !== "undefined"
           ? []
           : [
+            ...siteStructuredDataScripts(),
               {
                 type: "application/ld+json",
                 children: JSON.stringify({
